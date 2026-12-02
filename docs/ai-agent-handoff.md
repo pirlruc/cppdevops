@@ -99,6 +99,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
 - A called workflow's `github.workflow` is the caller name. `cpp-fuzz`, `cpp-infra`, and `cpp-security` must not build their concurrency group from that name, or the pending jobs cancel each other. The group includes `github.run_attempt` so a rerun does not reuse the previous attempt's group.
 - `cpp-dynamic.yml` input `asan_options` defaults to `detect_leaks=1:halt_on_error=1`. Callers that link the image's libstdc++ OpenCV from a libc++ test can add `alloc_dealloc_mismatch=0`.
 - Coverage counts `include|src` and `modules/*/include|src`. If the image has gcovr but no `llvm-cov` or `gcov`, and the job is root, `check-coverage.sh` installs `llvm-18`.
+- `cpp-codeql` `vcpkg_max_concurrency` is empty by default. heimdallcv sets `1` because a traced Ceres build on `ubuntu-24.04` exited 137.
 - `cpp-release.yml` grants `attestations: write` because `common-release.yml` requests it. `cpp-infra.yml` and `cpp-security.yml` forward `secrets.checkout_token` into commondevops.
 - `cpp-devcontainer` pins containerdevops `0be6d42`. That revision downloads the public script archive for a Dependabot pull request. The older pin skipped the checkout and hadolint never started.
 
@@ -275,7 +276,7 @@ gitconfig under `RUNNER_TEMP`.
 
 - 2026-11-03: v6.4.0 published the folded images. v6.4.1 records the linux/amd64 manifests and does not republish. Debian `sha256:3f477649…`, Alpine `sha256:817f7935…`, OpenCV `sha256:5c603b88…`.
 
-*Last updated: 2026-11-24 — v6.9.0. Hub no longer writes ci-cpp-ubuntu or ci-cpp-vcpkg. Blocking category is trivy-image-ci-cpp. Job containers are ci-lint and ci-supply-chain 6.8.0 Debian. Guardrails 1.17.1. Scaffold 1.14.2.*
+*Last updated: 2026-12-02 — `cpp-codeql` accepts `vcpkg_max_concurrency`. v6.9.0 remains the published tag.*
 
 *Last updated: 2026-11-23 — v6.8.0. Guardrails 1.17.0. Scaffold 1.14.0. containerdevops 6.7.0.*
 

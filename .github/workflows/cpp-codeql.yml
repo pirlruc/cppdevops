@@ -56,6 +56,14 @@ on:
         required: false
         type: string
         default: ""
+      vcpkg_max_concurrency:
+        description: >-
+          Caps vcpkg port builds and the traced CMake build. Empty keeps
+          the machine default. A heavy manifest such as Ceres sets 1 so a
+          GitHub-hosted runner is not killed.
+        required: false
+        type: string
+        default: ""
 
       container_username:
         description: >-
@@ -165,16 +173,24 @@ jobs:
         env:
           CMAKE_PRESET: ${{ inputs.cmake_preset }}
           TESTS_OPTION: ${{ inputs.tests_option }}
+          VCPKG_MAX_CONCURRENCY: ${{ inputs.vcpkg_max_concurrency }}
         run: |
           set -euo pipefail
           extra=""
           if [ -n "${TESTS_OPTION}" ]; then
             extra="-D${TESTS_OPTION}=OFF"
           fi
+          if [ -z "${VCPKG_MAX_CONCURRENCY}" ]; then
+            unset VCPKG_MAX_CONCURRENCY
+          fi
           # shellcheck disable=SC2086
           sh "${GITHUB_WORKSPACE}/_cppdevops/scripts/cmake-ci.sh" --preset "${CMAKE_PRESET}" -DPIRLRUC_WITH_TESTS=OFF ${extra} || \
             sh "${GITHUB_WORKSPACE}/_cppdevops/scripts/cmake-ci.sh" -B build -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_CXX_FLAGS='-stdlib=libc++' -DPIRLRUC_WITH_TESTS=OFF ${extra}
-          cmake --build build -j
+          if [ -n "${VCPKG_MAX_CONCURRENCY:-}" ]; then
+            cmake --build build --parallel "${VCPKG_MAX_CONCURRENCY}"
+          else
+            cmake --build build -j
+          fi
 
       - name: Perform CodeQL Analysis
         id: analyze

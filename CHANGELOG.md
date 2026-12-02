@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- `cpp-codeql` accepts `vcpkg_max_concurrency`. Empty keeps the machine default. A traced Ceres build on `ubuntu-24.04` was killed (exit 137) at the default.
+
 ## [6.9.0] - 2026-11-24
 
 ### Fixed
