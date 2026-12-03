@@ -1632,3 +1632,39 @@ milestones:
             - Trivy os,library on the built images
           guardrail_refs:
             - DOCKER-SEC-001
+
+    - id: CPPD-TOOLS-001
+      status: open
+      title: Add the C++ analysis inputs the pack now names
+      decision: >-
+        In the context of a C++ caller, facing checks the language pack
+        names and this repo does not run, we decided to add those inputs,
+        to achieve one reusable a caller can turn on, accepting that each
+        tool ships only when its image contains it.
+      overview:
+        problem: >-
+          The C++ pack names TSan, include-cleaner, abidiff, RapidCheck,
+          and Google Benchmark. The reusable workflows do not expose them.
+        goal: >-
+          cpp-dynamic accepts a TSan input. A later change adds include-cleaner
+          or IWYU, an abidiff job, and RapidCheck and Benchmark support.
+      acceptance_criteria:
+        - The epic names TSan, include-cleaner, abidiff, RapidCheck, and Benchmark
+        - Each tool is tied to the guardrail that requires it
+      guardrail_refs:
+        - CPP-DYN-004
+        - CPP-LINT-005
+        - CPP-API-011
+        - CPP-TEST-009
+        - CPP-PERF-004
+      tasks:
+        - id: CPPD-TOOLS-001-T1
+          status: open
+          title: Design the workflow inputs
+          instructions:
+            files:
+              - .github/workflows/cpp-dynamic.yml
+          verification:
+            - The design names the TSan input and the abidiff job
+          guardrail_refs:
+            - CPP-DYN-004
