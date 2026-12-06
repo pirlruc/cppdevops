@@ -1668,3 +1668,160 @@ milestones:
             - The design names the TSan input and the abidiff job
           guardrail_refs:
             - CPP-DYN-004
+
+- name: Wave 6
+  epics:
+    - id: CPPD-WAVE6-001
+      status: open
+      title: Adopt Wave 6 reusable workflow pins, release digests, and signed image rescans
+      decision: >-
+        In the context of maintaining reusable C++ workflows and published
+        ci-cpp and ci-cpp-opencv images, facing Wave 6 updates in
+        https://github.com/pirlruc/commondevops/tree/v6.18.1 and
+        https://github.com/pirlruc/containerdevops (6.15.0 or later), we
+        decided to collapse every workflow pin and literal scripts_ref to one
+        Wave 6 pin per upstream repository, remove the deprecated scripts_ref
+        from ci-cpp-image release-digests, and enable verify_signature on
+        published rescans after the next cosign 3 image publish, to achieve
+        CI-034 single-pin hygiene, REL-PUB-005 per-image release digest
+        sections, and SC-SIGN-002 / CI-062 verified digest write-back,
+        accepting that verify_signature stays off until an image release
+        publishes with cosign 3 signatures and that ops-repo-ci migration stays
+        out of scope.
+      overview:
+        problem: >-
+          Workflows currently pin https://github.com/pirlruc/commondevops at
+          v6.10.0 (a2af891c6d05fe2790bc5ddf761252c95185ce5f across 16 uses and
+          14 literal scripts_ref lines) and
+          https://github.com/pirlruc/containerdevops at 6.8.0
+          (ae9dbee9e4537bd3a0b533de3bad011cb44b201e across 25 uses and 22
+          literal scripts_ref lines). ci-cpp-image.yml still passes the
+          deprecated scripts_ref to common-release-digests, and published image
+          rescans in cppdevops-security.yml still target 6.8.0 digests without
+          cosign 3 signature verification.
+        goal: >-
+          Collapse every upstream workflow uses pin and literal scripts_ref to
+          https://github.com/pirlruc/commondevops/tree/v6.18.1
+          (ec89d06dd7e22d3908717804a2fa2fe3d029bd31) and
+          https://github.com/pirlruc/containerdevops 6.15.0 or later, drop the
+          deprecated scripts_ref on ci-cpp-image release-digests so image
+          releases render one Image digests section per repository, and enable
+          verify_signature after the next cosign 3 image publish writes back
+          the new linux/amd64 digests.
+      description: >-
+        Single-release image publish check: .github/workflows/ci-cpp-image.yml
+        publishes ci-cpp (Debian and Alpine) and ci-cpp-opencv in one workflow
+        and calls common-release-digests once with all three image tags, so it
+        did not hit the concurrent-writer clobber across sibling workflows;
+        bumping to v6.18.1 still removes the scripts_ref deprecation warning
+        and writes distinct Image digests sections for ghcr.io/pirlruc/ci-cpp
+        and ghcr.io/pirlruc/ci-cpp-opencv. Top-level workflow permissions
+        already pass check_workflow_permissions.py across all 21 workflows
+        (CI-025).
+      out_of_scope:
+        - >-
+          Migrating cppdevops-ci.yml to
+          https://github.com/pirlruc/commondevops/blob/v6.18.1/.github/workflows/ops-repo-ci.yml
+          with check_schedule_liveness and check_workflow_policy (cppdevops-ci
+          does not call ops-repo-ci today, and 16 reusable workflows currently
+          fail CI-058 concurrency-group checks).
+        - >-
+          CI-025 top-level workflow permissions fixes (all 21 workflows already
+          pass check_workflow_permissions.py with zero findings).
+        - >-
+          Lowering min_image_efficiency_percent under DOCKER-PERF-001 (ci-cpp
+          measures 97.11% vs the 95% org floor; docs/guardrail-deviations.yml
+          is empty).
+        - >-
+          Untrusted-checkout ref expression hardening (all 9 reusable-workflow
+          checkout sites already use inputs.scripts_ref || github.sha).
+        - >-
+          Hermetic script tests (scripts/ contains no test_* suite).
+      architecture:
+        target: .github/workflows/ and image registry docs
+        modules:
+          - .github/workflows/ci-cpp-image.yml
+          - .github/workflows/cppdevops-ci.yml
+          - .github/workflows/cppdevops-security.yml
+          - .github/workflows/hub-description.yml
+          - .github/workflows/cpp-*.yml
+          - docs/ai-agent-handoff.md
+          - docs/docker-hub-ci-cpp*.md
+          - docs/github-packages-ci-cpp*.md
+      acceptance_criteria:
+        - Every https://github.com/pirlruc/commondevops uses pin and literal scripts_ref resolves to v6.18.1 (ec89d06dd7e22d3908717804a2fa2fe3d029bd31)
+        - Every https://github.com/pirlruc/containerdevops uses pin and literal scripts_ref resolves to one release at 6.15.0 or later
+        - ci-cpp-image.yml release-digests no longer passes deprecated scripts_ref and renders per-image digest sections on the next image release
+        - After the next cosign 3 image publish, reusable defaults, rescans, and registry docs pin the new linux/amd64 digests and published rescans set verify_signature true
+      guardrail_refs:
+        - CI-018
+        - CI-034
+        - CI-062
+        - REL-PUB-005
+        - SC-SIGN-002
+      tasks:
+        - id: CPPD-WAVE6-001-T1
+          status: open
+          title: Collapse reusable workflow pins and literal scripts_ref values to Wave 6 releases
+          instructions:
+            files:
+              - .github/workflows/ci-cpp-image.yml
+              - .github/workflows/cpp-devcontainer.yml
+              - .github/workflows/cpp-doc-verify.yml
+              - .github/workflows/cpp-infra.yml
+              - .github/workflows/cpp-pins.yml
+              - .github/workflows/cpp-release.yml
+              - .github/workflows/cpp-security.yml
+              - .github/workflows/cpp-threshold-drift.yml
+              - .github/workflows/cpp-token-audit.yml
+              - .github/workflows/cppdevops-ci.yml
+              - .github/workflows/cppdevops-security.yml
+              - .github/workflows/hub-description.yml
+              - docs/ai-agent-handoff.md
+          verification:
+            - "! rg -n 'a2af891c6d05fe2790bc5ddf761252c95185ce5f|ae9dbee9e4537bd3a0b533de3bad011cb44b201e' .github/workflows/"
+            - "test \"$(rg -o 'pirlruc/commondevops/[^@]+@[0-9a-f]{40}' .github/workflows/ | awk -F@ '{print $2}' | sort -u)\" = 'ec89d06dd7e22d3908717804a2fa2fe3d029bd31'"
+            - "test \"$(rg -o 'pirlruc/containerdevops/[^@]+@[0-9a-f]{40}' .github/workflows/ | awk -F@ '{print $2}' | sort -u | wc -l)\" -eq 1"
+            - "actionlint .github/workflows/*.yml"
+          guardrail_refs:
+            - CI-034
+            - CI-018
+        - id: CPPD-WAVE6-001-T2
+          status: open
+          title: Remove deprecated scripts_ref from ci-cpp-image release-digests and verify per-image sections
+          instructions:
+            files:
+              - .github/workflows/ci-cpp-image.yml
+          verification:
+            - "! awk '/^  release-digests:/,0' .github/workflows/ci-cpp-image.yml | rg -q 'scripts_ref:'"
+            - "awk '/^  release-digests:/,0' .github/workflows/ci-cpp-image.yml | rg -q 'common-release-digests\\.yml@ec89d06dd7e22d3908717804a2fa2fe3d029bd31'"
+            - "actionlint .github/workflows/ci-cpp-image.yml"
+            - "On the next image release, confirm gh release view <tag> --repo pirlruc/cppdevops --json body renders both '## Image digests: ghcr.io/pirlruc/ci-cpp' and '## Image digests: ghcr.io/pirlruc/ci-cpp-opencv' with no legacy bare '## Image digests' section"
+          guardrail_refs:
+            - REL-PUB-005
+            - CI-034
+        - id: CPPD-WAVE6-001-T3
+          status: open
+          title: Enable verify_signature on published rescans and write back digests after the next cosign 3 publish
+          instructions:
+            files:
+              - .github/workflows/cppdevops-security.yml
+              - .github/workflows/cpp-codeql.yml
+              - .github/workflows/cpp-docs.yml
+              - .github/workflows/cpp-dynamic.yml
+              - .github/workflows/cpp-fuzz.yml
+              - .github/workflows/cpp-quality.yml
+              - .github/workflows/cpp-tests.yml
+              - docs/docker-hub-ci-cpp.md
+              - docs/docker-hub-ci-cpp-opencv.md
+              - docs/github-packages-ci-cpp.md
+              - docs/github-packages-ci-cpp-opencv.md
+              - docs/ai-agent-handoff.md
+          verification:
+            - "test \"$(rg -c 'verify_signature: true' .github/workflows/cppdevops-security.yml | awk -F: '{s+=$NF} END {print s}')\" -ge 3"
+            - "rg -n 'ghcr\\.io/pirlruc/ci-cpp' .github/workflows/cppdevops-security.yml .github/workflows/cpp-*.yml matches the newly published cosign-3-signed linux/amd64 digests"
+            - "actionlint .github/workflows/*.yml"
+            - "Workflow run of cppdevops-security.yml passes published-ci-cpp-rescan, published-ci-cpp-alpine-rescan, and published-ci-cpp-opencv-rescan with verify_signature enabled"
+          guardrail_refs:
+            - SC-SIGN-002
+            - CI-062

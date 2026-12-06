@@ -19,3 +19,5 @@ milestones:
     description: Follow-up epics from reviews and ops findings
   - name: Runner and image refresh
     description: Registry verify runner input and the 6.7.1 image refresh
+  - name: Wave 6
+    description: Adopt Wave 6 reusable workflow pins, release digests, and signed image rescans
