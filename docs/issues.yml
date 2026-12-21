@@ -1668,17 +1668,91 @@ milestones:
             - The design names the TSan input and the abidiff job
           guardrail_refs:
             - CPP-DYN-004
+    - id: CPPD-REQUIRED-001
+      status: open
+      title: Block a merge on every failed job and test the workflows from another repository
+      decision: In the context of reusable workflows that other repositories pin, facing required checks that
+        cover only some jobs and tests from inside only, we decided to add the shared required job and the
+        caller harness, to achieve a red merge and a red release for each fault, accepting one harness run
+        before a tag.
+      overview:
+        problem: A failing test or lint job does not block a merge. A fault that shows only in a caller, such
+          as a missing script checkout or a shared concurrency group, appears after the tag.
+        goal: One required check needs every job, and each reusable workflow has a call that must pass and
+          one that must fail.
+      acceptance_criteria:
+      - The job required calls common-required-jobs and needs every other job
+      - The case file names every reusable workflow, or the reason why a call is missing
+      - The ruleset change waits for approval by the maintainer
+      guardrail_refs:
+      - CI-032
+      - CI-034
+      - CI-035
+      - CI-044
+      tasks:
+      - id: CPPD-REQUIRED-001-T1
+        status: open
+        title: Add the required job
+        instructions:
+          files:
+          - .github/workflows/cppdevops-ci.yml
+        verification:
+        - check_workflow_jobs passes
+      - id: CPPD-REQUIRED-001-T2
+        status: open
+        title: Add the case file for the caller harness
+        instructions:
+          files:
+          - fixtures/harness/cases.yml
+        verification:
+        - caller_harness.py push of commondevops v6.29.0 ends with a green verdict
+    - id: CPPD-GATEFIX-001
+      status: open
+      title: Make the self-CI and reusable workflows check what they claim
+      decision: In the context of the cppdevops reusables and self-CI, facing calls that share or lack a concurrency
+        group, aggregate jobs that ignore skipped needs, an inline artifact sweep and pull requests that merged
+        without check runs, we decided to fix each fault behind a test or a checker that fails first, to achieve
+        green runs that ran every check, accepting a concurrency_suffix input on every reusable.
+      overview:
+        problem: 15 reusables have no concurrency group or one built on github.run_id (CI-058), and job-level
+          groups omit the caller workflow, so two callers with the same library_path wait on each other. ci-cpp-image.yml
+          and cppdevops-security.yml have aggregate and digest jobs that ignore skipped needs (CI-071). artifact-sweep.yml
+          is an inline copy with a run_id group. No workflow run exists for any event between 2026-10-31 and
+          2026-12-20, and pull request 232 merged without a check run.
+        goal: check_concurrency_groups.py and check_workflow_jobs.py report nothing, every pull request shows
+          its required checks, and the sweep is the shared reusable.
+      acceptance_criteria:
+      - check_concurrency_groups.py and check_workflow_jobs.py report nothing
+      - Each reusable takes concurrency_suffix; an empty value keeps the old group text
+      - artifact-sweep.yml calls the commondevops reusable
+      - The first pull request of this Epic shows its required checks
+      guardrail_refs:
+      - CI-058
+      - CI-071
+      - CI-032
+      tasks:
+      - id: CPPD-GATEFIX-001-T1
+        status: open
+        title: Fix the groups, the aggregates and the sweep
+        instructions:
+          files:
+          - .github/workflows/cpp-*.yml
+          - .github/workflows/ci-cpp-image.yml
+          - .github/workflows/cppdevops-security.yml
+          - .github/workflows/artifact-sweep.yml
+        verification:
+        - sh scripts/check-ci-local.sh
 
 - name: Wave 6
   epics:
     - id: CPPD-WAVE6-001
       status: open
-      title: Adopt Wave 6 reusable workflow pins, release digests, and signed image rescans
+      title: Adopt current reusable workflow pins, release digests, and signed image rescans
       decision: >-
         In the context of maintaining reusable C++ workflows and published
         ci-cpp and ci-cpp-opencv images, facing Wave 6 updates in
-        https://github.com/pirlruc/commondevops/tree/v6.18.1 and
-        https://github.com/pirlruc/containerdevops (6.15.0 or later), we
+        https://github.com/pirlruc/commondevops/tree/v6.29.0 and
+        https://github.com/pirlruc/containerdevops (6.24.1), we
         decided to collapse every workflow pin and literal scripts_ref to one
         Wave 6 pin per upstream repository, remove the deprecated scripts_ref
         from ci-cpp-image release-digests, and enable verify_signature on
@@ -1701,9 +1775,9 @@ milestones:
           cosign 3 signature verification.
         goal: >-
           Collapse every upstream workflow uses pin and literal scripts_ref to
-          https://github.com/pirlruc/commondevops/tree/v6.18.1
-          (ec89d06dd7e22d3908717804a2fa2fe3d029bd31) and
-          https://github.com/pirlruc/containerdevops 6.15.0 or later, drop the
+          https://github.com/pirlruc/commondevops/tree/v6.29.0
+          (a67a2a71f9af7da3cea06e3ed1aed2aa25925a44) and
+          https://github.com/pirlruc/containerdevops 6.24.1 (451d04db5207cde496fc0f8737f934a21fc9e5d5), drop the
           deprecated scripts_ref on ci-cpp-image release-digests so image
           releases render one Image digests section per repository, and enable
           verify_signature after the next cosign 3 image publish writes back
@@ -1713,7 +1787,7 @@ milestones:
         publishes ci-cpp (Debian and Alpine) and ci-cpp-opencv in one workflow
         and calls common-release-digests once with all three image tags, so it
         did not hit the concurrent-writer clobber across sibling workflows;
-        bumping to v6.18.1 still removes the scripts_ref deprecation warning
+        bumping to v6.29.0 still removes the scripts_ref deprecation warning
         and writes distinct Image digests sections for ghcr.io/pirlruc/ci-cpp
         and ghcr.io/pirlruc/ci-cpp-opencv. Top-level workflow permissions
         already pass check_workflow_permissions.py across all 21 workflows
@@ -1721,7 +1795,7 @@ milestones:
       out_of_scope:
         - >-
           Migrating cppdevops-ci.yml to
-          https://github.com/pirlruc/commondevops/blob/v6.18.1/.github/workflows/ops-repo-ci.yml
+          https://github.com/pirlruc/commondevops/blob/v6.29.0/.github/workflows/ops-repo-ci.yml
           with check_schedule_liveness and check_workflow_policy (cppdevops-ci
           does not call ops-repo-ci today, and 16 reusable workflows currently
           fail CI-058 concurrency-group checks).
@@ -1749,8 +1823,8 @@ milestones:
           - docs/docker-hub-ci-cpp*.md
           - docs/github-packages-ci-cpp*.md
       acceptance_criteria:
-        - Every https://github.com/pirlruc/commondevops uses pin and literal scripts_ref resolves to v6.18.1 (ec89d06dd7e22d3908717804a2fa2fe3d029bd31)
-        - Every https://github.com/pirlruc/containerdevops uses pin and literal scripts_ref resolves to one release at 6.15.0 or later
+        - Every https://github.com/pirlruc/commondevops uses pin and literal scripts_ref resolves to v6.29.0 (a67a2a71f9af7da3cea06e3ed1aed2aa25925a44)
+        - Every https://github.com/pirlruc/containerdevops uses pin and literal scripts_ref resolves to 6.24.1 (451d04db5207cde496fc0f8737f934a21fc9e5d5)
         - ci-cpp-image.yml release-digests no longer passes deprecated scripts_ref and renders per-image digest sections on the next image release
         - After the next cosign 3 image publish, reusable defaults, rescans, and registry docs pin the new linux/amd64 digests and published rescans set verify_signature true
       guardrail_refs:
@@ -1762,7 +1836,7 @@ milestones:
       tasks:
         - id: CPPD-WAVE6-001-T1
           status: open
-          title: Collapse reusable workflow pins and literal scripts_ref values to Wave 6 releases
+          title: Collapse reusable workflow pins and literal scripts_ref values to the current releases
           instructions:
             files:
               - .github/workflows/ci-cpp-image.yml
@@ -1780,7 +1854,7 @@ milestones:
               - docs/ai-agent-handoff.md
           verification:
             - "! rg -n 'a2af891c6d05fe2790bc5ddf761252c95185ce5f|ae9dbee9e4537bd3a0b533de3bad011cb44b201e' .github/workflows/"
-            - "test \"$(rg -o 'pirlruc/commondevops/[^@]+@[0-9a-f]{40}' .github/workflows/ | awk -F@ '{print $2}' | sort -u)\" = 'ec89d06dd7e22d3908717804a2fa2fe3d029bd31'"
+            - "test \"$(rg -o 'pirlruc/commondevops/[^@]+@[0-9a-f]{40}' .github/workflows/ | awk -F@ '{print $2}' | sort -u)\" = 'a67a2a71f9af7da3cea06e3ed1aed2aa25925a44'"
             - "test \"$(rg -o 'pirlruc/containerdevops/[^@]+@[0-9a-f]{40}' .github/workflows/ | awk -F@ '{print $2}' | sort -u | wc -l)\" -eq 1"
             - "actionlint .github/workflows/*.yml"
           guardrail_refs:
@@ -1794,7 +1868,7 @@ milestones:
               - .github/workflows/ci-cpp-image.yml
           verification:
             - "! awk '/^  release-digests:/,0' .github/workflows/ci-cpp-image.yml | rg -q 'scripts_ref:'"
-            - "awk '/^  release-digests:/,0' .github/workflows/ci-cpp-image.yml | rg -q 'common-release-digests\\.yml@ec89d06dd7e22d3908717804a2fa2fe3d029bd31'"
+            - "awk '/^  release-digests:/,0' .github/workflows/ci-cpp-image.yml | rg -q 'common-release-digests\\.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44'"
             - "actionlint .github/workflows/ci-cpp-image.yml"
             - "On the next image release, confirm gh release view <tag> --repo pirlruc/cppdevops --json body renders both '## Image digests: ghcr.io/pirlruc/ci-cpp' and '## Image digests: ghcr.io/pirlruc/ci-cpp-opencv' with no legacy bare '## Image digests' section"
           guardrail_refs:
@@ -1825,3 +1899,32 @@ milestones:
           guardrail_refs:
             - SC-SIGN-002
             - CI-062
+    - id: CPPD-PUBSAFE-001
+      status: open
+      title: Sign scheduled rebuilds and keep published manifests
+      decision: In the context of the C++ images that a schedule rebuilds, facing a signature that depends
+        on an event field and a cleanup that can delete a published manifest, we decided to pin containerdevops
+        6.24.0 and to read the visibility from the API, to achieve signed images whose tags always resolve,
+        accepting a new pin.
+      overview:
+        problem: ci-cpp-image.yml sets sign from github.event.repository.visibility in three jobs. A schedule
+          event has no repository, so the rebuild on the 20th would skip the signature. The cleanup job uses
+          container-handoff-cleanup of containerdevops 6.8.0. When a step after the tag push fails, it can
+          delete the manifest that latest points to.
+        goal: Every publish of the images is signed, and a failed publish leaves the tags usable.
+      acceptance_criteria:
+      - No sign input reads github.event.repository
+      - container-handoff-cleanup is pinned at containerdevops 6.24.1 or later
+      - The first scheduled publish after the change has a signature
+      guardrail_refs:
+      - SC-SIGN-001
+      - CI-034
+      tasks:
+      - id: CPPD-PUBSAFE-001-T1
+        status: open
+        title: Read the visibility in one job and move the pins
+        instructions:
+          files:
+          - .github/workflows/ci-cpp-image.yml
+        verification:
+        - cosign verify passes for latest after the next scheduled rebuild
