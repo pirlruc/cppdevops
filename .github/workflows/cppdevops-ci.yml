@@ -1,8 +1,10 @@
 name: Cppdevops CI (self)
 
-# Deterministic infra lint + threshold drift. Time-varying security stays on
-# cppdevops-security.yml (schedule). Jobs that need GUARDRAILS_READ_TOKEN
-# skip Dependabot (CI-024). pins and lint-dependabot stay token-free.
+# The shared ops checks come from commondevops ops-repo-ci (workflow and shell
+# lint, hadolint, docs, secrets, Scorecard, policy). This file adds the threshold
+# drift check, the suppression diff, scaffold verify and CodeQL. One required
+# job needs every other job (CI-032). Jobs that need GUARDRAILS_READ_TOKEN skip
+# Dependabot (CI-024); pins stays token-free.
 
 on:
   push:
@@ -10,97 +12,78 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      blocking:
-        description: Fail jobs on gate errors
-        type: boolean
-        default: false
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 # CI-025 / CI-031
 permissions: {}
 
 jobs:
+  # Token-free, so a Dependabot pull request gets this required check (CI-024).
   pins:
-    # Token-free (CI-024): Dependabot PRs still get a submodule pin signal.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
     permissions:
       contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: SC-DEP-004 submodule pin assert
-        run: sh scripts/check-submodule-pins.sh
+    uses: pirlruc/commondevops/.github/workflows/common-pins-verify.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+    with:
+      scripts_ref: a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+
+  ops:
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    permissions:
+      contents: read
+      packages: read
+      actions: read
+      security-events: write
+      id-token: write
+    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+    with:
+      scripts_ref: a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+      shell_scripts: scripts/*.sh scripts/mobile-smoke/*.sh
+      ruff_paths: scripts/lint-doc-links.py scripts/validate-yaml.py
+      yaml_files: docs/issues.yml docs/guardrail-deviations.yml .github/dependabot.yml
+      yaml_globs: .github/workflows/*.yml
+      # The ci-lint image has no git, and gitleaks reads the history.
+      mount_runner_git: true
+      check_ignore_horizon: true
+      check_schedule_liveness: true
+      check_workflow_policy: true
+      check_workflow_jobs: true
+      pinned_link_lint: true
+    secrets:
+      repo_token: ${{ secrets.SCORECARD_TOKEN }}
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
+
+  suppressions:
+    permissions:
+      contents: read
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+    with:
+      scripts_ref: a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+      # The checker of the pin judges the pull request, not the copy in it (CI-034).
+      pinned_script: true
 
   scaffold:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@a2af891c6d05fe2790bc5ddf761252c95185ce5f # v6.10.0
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
     with:
-      blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
-      scripts_ref: a2af891c6d05fe2790bc5ddf761252c95185ce5f
+      blocking: true
+      scripts_ref: a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
     secrets:
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
-  lint-dependabot:
-    if: github.event.pull_request.user.login == 'dependabot[bot]'
-    runs-on: ubuntu-24.04
-    container:
-      image: ghcr.io/pirlruc/ci-lint@sha256:3ed6d8dcbb08abf82e563630f2c1218cf0e8f33bb883ed46770e147113af48b0
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
-      options: --user root
-    timeout-minutes: 15
+  codeql:
     permissions:
+      actions: read
       contents: read
-      packages: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: actionlint
-        run: actionlint -color=false .github/workflows/*.yml
-      - name: shellcheck
-        run: find scripts -name '*.sh' -print0 | xargs -0 shellcheck
-      - name: hadolint
-        run: hadolint docker/ci-cpp/Dockerfile docker/ci-cpp/Dockerfile.alpine docker/ci-cpp-opencv/Dockerfile
-      - name: zizmor
-        run: zizmor --min-severity=low -c .github/config/zizmor.yml .github/workflows
-
-  docs:
-    permissions:
-      contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-doc-verify.yml@a2af891c6d05fe2790bc5ddf761252c95185ce5f # v6.10.0
+      security-events: write
+    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
     with:
-      blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
-      shell_scripts: scripts/*.sh
-      ruff_paths: scripts/lint-doc-links.py scripts/validate-yaml.py
-      yaml_files: docs/issues.yml docs/guardrail-deviations.yml .github/dependabot.yml
-      yaml_globs: .github/workflows/*.yml
-      run_link_lint: true
-      scripts_ref: a2af891c6d05fe2790bc5ddf761252c95185ce5f
+      languages: python,actions
 
-  infra-lint:
-    if: github.event.pull_request.user.login != 'dependabot[bot]'
-    permissions:
-      contents: read
-      packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-infra-lint.yml@a2af891c6d05fe2790bc5ddf761252c95185ce5f # v6.10.0
-    with:
-      # Push/PR are blocking; workflow_dispatch honours the input.
-      blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
-      working_directory: .
-      shell_scripts: scripts/*.sh
-      dockerfiles: docker/ci-cpp/Dockerfile docker/ci-cpp/Dockerfile.alpine docker/ci-cpp-opencv/Dockerfile
-      scripts_ref: a2af891c6d05fe2790bc5ddf761252c95185ce5f
-      container_image: ghcr.io/pirlruc/ci-lint@sha256:3ed6d8dcbb08abf82e563630f2c1218cf0e8f33bb883ed46770e147113af48b0
   threshold-drift:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-24.04
@@ -139,3 +122,19 @@ jobs:
           sparse-checkout-cone-mode: false
       - name: Drift-check vendored C++ thresholds
         run: bash scripts/check-threshold-drift.sh
+
+  # One required check for every other job (CI-032, CI-044). A skipped job passes,
+  # so a Dependabot pull request can still merge.
+  required:
+    if: always()
+    needs:
+      - pins
+      - ops
+      - suppressions
+      - scaffold
+      - codeql
+      - threshold-drift
+    permissions: {}
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+    with:
+      results: ${{ toJSON(needs) }}

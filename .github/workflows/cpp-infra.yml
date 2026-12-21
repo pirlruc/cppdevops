@@ -6,6 +6,11 @@ name: Infra lint (reusable)
 on:
   workflow_call:
     inputs:
+      concurrency_suffix:
+        description: Distinguishes parallel calls for one library in one caller run (CI-058). Empty is fine for a single call.
+        type: string
+        default: ''
+        required: false
       runs_on:
         description: >-
           JSON value for runs-on. The default is the GitHub-hosted
@@ -59,12 +64,11 @@ permissions:
   packages: read
 
 # github.workflow is the caller name here. Keep this group off the fuzz and security groups.
+# One group per caller workflow, ref, working_directory, and suffix (CI-058).
 concurrency:
   group: >-
-    ${{ github.event_name == 'workflow_dispatch'
-        && format('dispatch-cpp-infra-{0}', github.ref)
-        || format('call-cpp-infra-{0}-{1}-{2}', github.repository, github.run_id, github.run_attempt) }}
-  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
+    ${{ format('cpp-infra-{0}-{1}-{2}-{3}', github.workflow, github.ref, inputs.working_directory, inputs.concurrency_suffix) }}
+  cancel-in-progress: true
 
 jobs:
   infra:
@@ -73,7 +77,7 @@ jobs:
     permissions:
       contents: read
       packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-infra-lint.yml@a2af891c6d05fe2790bc5ddf761252c95185ce5f # v6.10.0
+    uses: pirlruc/commondevops/.github/workflows/common-infra-lint.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
     with:
       runs_on: ${{ inputs.runs_on }}
       blocking: ${{ inputs.blocking }}
@@ -81,7 +85,7 @@ jobs:
       shell_scripts: ${{ inputs.shell_scripts || '' }}
       dockerfiles: ${{ inputs.dockerfiles || '' }}
       # Must match uses: @pin (CI-018).
-      scripts_ref: a2af891c6d05fe2790bc5ddf761252c95185ce5f
+      scripts_ref: a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
       container_image: ghcr.io/pirlruc/ci-lint@sha256:3ed6d8dcbb08abf82e563630f2c1218cf0e8f33bb883ed46770e147113af48b0
       container_username: ${{ inputs.container_username }}
     secrets:

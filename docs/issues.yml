@@ -1691,7 +1691,7 @@ milestones:
       - CI-044
       tasks:
       - id: CPPD-REQUIRED-001-T1
-        status: open
+        status: done
         title: Add the required job
         instructions:
           files:
@@ -1707,7 +1707,7 @@ milestones:
         verification:
         - caller_harness.py push of commondevops v6.29.0 ends with a green verdict
     - id: CPPD-GATEFIX-001
-      status: open
+      status: done
       title: Make the self-CI and reusable workflows check what they claim
       decision: In the context of the cppdevops reusables and self-CI, facing calls that share or lack a concurrency
         group, aggregate jobs that ignore skipped needs, an inline artifact sweep and pull requests that merged
@@ -1732,7 +1732,7 @@ milestones:
       - CI-032
       tasks:
       - id: CPPD-GATEFIX-001-T1
-        status: open
+        status: done
         title: Fix the groups, the aggregates and the sweep
         instructions:
           files:

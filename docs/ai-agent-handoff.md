@@ -6,7 +6,7 @@
 |-------|-------|
 | **Folder** | cppdevops |
 | **Remote** | <https://github.com/pirlruc/cppdevops> |
-| **Branch** | `main`. Published tip is **v6.9.0** after this release. Guardrails 1.17.1, scaffold 1.14.2, containerdevops 6.8.0 (`ae9dbee`), commondevops v6.10.0 (`a2af891`). Hub updates `ci-cpp` and `ci-cpp-opencv` only. |
+| **Branch** | `main`. Published tip is **v6.10.0** after this release. Guardrails 1.23.0, scaffold 1.23.0, commondevops v6.29.0 (`a67a2a7`). Image workflows still pin containerdevops 6.8.0 (`ae9dbee`) until the image pipeline move (CPPD-WAVE6-001-T1). Hub updates `ci-cpp` and `ci-cpp-opencv` only. |
 | **Role** | Reusable GitHub Actions workflows + C++ library bootstrap templates/scripts + `ci-cpp` image |
 | **Type** | CI infrastructure (not a C++ library) |
 
@@ -37,20 +37,15 @@ Never `@main`. Checklist: [`docs/consumer-checklist.md`](consumer-checklist.md).
 
 Contract reference: [`docs/workflows.md`](workflows.md).
 
-## Pins (2026-10-28)
+## Pins (2026-12-22)
 
 | Submodule / artifact | Pin |
 |----------------------|-----|
-| `docs/guardrails` | tag **1.17.0** → `9a17ebb269a5ab02899570dd3e40fb72e50ad762` |
-| `.github/scaffold` | tag **1.14.0** → `da8942edf17a0d2736d297c90338fd78b7ec31fb` |
-| methodologies (links only; not a submodule) | tag **1.9.1** |
-| `ghcr.io/pirlruc/ci-cpp` (debian, unsuffixed) | `6.8.0` `linux/amd64` `sha256:c805d32471c3d05997922ee7ffdf1f4cf3fc6cfbf09a5eaf4cbbae0639786e84`. Tag index `sha256:e10a4d70f2e27322e2af787a7cf5c0b50d651f50e17e50ce71b9056dd1d28305`. Includes vcpkg |
-| `ghcr.io/pirlruc/ci-cpp` (alpine) | `6.8.0-alpine` `linux/amd64` `sha256:fe26b9e8731a5d47c1b241f60f0d082c44bac4f85874ae3a414a5434f411e815`. Tag index `sha256:d39e93dc20fb688f2ca9fafecf43d0e33d0387fa2672638141803887bbe20bc2`. Includes vcpkg |
-| `ghcr.io/pirlruc/ci-cpp-ubuntu` | `6.3.0` `linux/amd64` `sha256:2a7622d8299d126f127847c09818de867170a3992efead0d1ecd7edd41c2a3d5`. Tag index `sha256:c5dc493c2059d61c8da58b001aeedff2ccb35ba28736eba73f3c378e814d06f8` |
-| `ci-cpp-vcpkg` | `6.3.0` `linux/amd64` `sha256:e551e5f6f6ec5b65bd571fb13c549916fc0ac4e6156c2185f0a8eb5be2a2fe44`. Tag index `sha256:7df56682882f2472cd0dd13d9d9148ea7a3f0cdd5140f12014abd4be0ba5cda4`. OpenCV is not in this image |
-| `ci-cpp-opencv` | `6.8.0` `linux/amd64` `sha256:4aafa2849cf86791b8e66dac37ccb7fe0c934195b472f766e2542b06f1e2a845`. Tag index `sha256:7733da1f3fcbf536724bc4867076e879bdf3388190155a149a1343170b76c7f2`. OpenCV 4.14.0, Eigen 3.4, libc++ triplet, analysis tools |
-| commondevops `uses:` | `9e28757e47375bbe02f1150e3612cdf69723dd29` (included in tag **5.3.3** and later). Token audit is **5.4.1** `d03953476f3d5fa1081a0834d9882007ff26dd91` |
-| containerdevops `uses:` | `f0f9077ced9f79097e7597de1a2e00f8eb42e216` (tag **6.7.0**) |
+| `docs/guardrails` | tag **1.23.0** → `dbf920f7bdf22f763221895a05be995aa1bb6bc5` |
+| `.github/scaffold` | tag **1.23.0** → `6147210a9d803e4d94833f325843cd50dc27fa9b` |
+| commondevops `uses:` and `scripts_ref` | **v6.29.0** `a67a2a71f9af7da3cea06e3ed1aed2aa25925a44`, one pin everywhere (CI-034) |
+| containerdevops `uses:` | **6.8.0** `ae9dbee9e4537bd3a0b533de3bad011cb44b201e` (image build, hub description, devcontainer). Moves with the image pipeline |
+| Published images | The digests are in the "Image digests" sections of the newest GitHub Release. The scheduled rescans read them from there. Reusable defaults pin the 6.8.0 `linux/amd64` manifests |
 
 ## Delivery status
 
@@ -81,8 +76,7 @@ Contract reference: [`docs/workflows.md`](workflows.md).
 docker build -t ci-cpp:debian-local docker/ci-cpp
 docker build -f docker/ci-cpp/Dockerfile.alpine -t ci-cpp:alpine-local docker/ci-cpp
 docker build -t ci-cpp-opencv:local docker/ci-cpp-opencv
-./scripts/check-ci-local.sh
-./scripts/check-ci-docker.sh
+sh scripts/check-ci-local.sh   # host checks, then the commondevops ops jobs in Docker
 ./scripts/sync-library-tooling.sh /path/to/library
 ./scripts/sync-library-devcontainer.sh /path/to/library <cmake-target> [display-name]
 ./scripts/generate-doxyfile.sh /path/to/library
@@ -96,7 +90,9 @@ python3 .github/scaffold/scripts/issues-sync.py \
 - Host PATH has no `vcpkg`. `ci-cpp:debian-local` has `/opt/vcpkg/vcpkg`, and that tree has no `.git`, so `vcpkg x-ci-verify-versions` cannot read port git trees. Pointing `--vcpkg-root` at NjordLabs/cpp-registry fails because that checkout has no `scripts/vcpkg-tools.json`. Do not install vcpkg on the host.
 - Doc coverage lists headers with `os.walk(followlinks=True)` and must keep the path Clang opened. `Path.resolve()` follows an `include/` directory symlink into `modules/` and then every declaration looks private. `header_relative()` tries the opened path before the resolved path.
 - `cpp-fuzz` configures with `-G Ninja`. ci-cpp has ninja and no make, so a bare `cmake -B build` stops before it compiles the fuzz target.
-- A called workflow's `github.workflow` is the caller name. `cpp-fuzz`, `cpp-infra`, and `cpp-security` must not build their concurrency group from that name, or the pending jobs cancel each other. The group includes `github.run_attempt` so a rerun does not reuse the previous attempt's group.
+- A called workflow's `github.workflow` is the caller name. Every `cpp-*.yml` group starts with the reusable's own name, then the caller workflow, the ref, the library and `concurrency_suffix` (CI-058). Without the prefix, two reusables in one caller run would share a group and cancel each other. A caller that calls one reusable twice for the same library passes a distinct suffix.
+- `scripts/check-ci-local.sh` runs the commondevops jobs of `cppdevops-ci.yml` through `scripts/run-ops-local.sh`, which comes from the commondevops pin. Host Docker cannot mount `/tmp`. Retry a Docker Hub or registry timeout before changing anything.
+- The image workflows fail DOCKER-BUILD-006 when a base digest is more than 30 days old. Any edit to `ci-cpp-image.yml` triggers that build, so refresh the bases in the same pull request.
 - `cpp-dynamic.yml` input `asan_options` defaults to `detect_leaks=1:halt_on_error=1`. Callers that link the image's libstdc++ OpenCV from a libc++ test can add `alloc_dealloc_mismatch=0`.
 - Coverage counts `include|src` and `modules/*/include|src`. If the image has gcovr but no `llvm-cov` or `gcov`, and the job is root, `check-coverage.sh` installs `llvm-18`.
 - `cpp-codeql` `vcpkg_max_concurrency` is empty by default. heimdallcv sets `1` because a traced Ceres build on `ubuntu-24.04` exited 137.
@@ -181,6 +177,7 @@ gitconfig under `RUNNER_TEMP`.
 
 ## Recent history
 
+- 2026-12-22: **v6.10.0** (`feature-ops-baseline`) moves guardrails and scaffold to 1.23.0 and commondevops to v6.29.0, adopts `ops-repo-ci`, the required job and the security orchestrator, and gives every reusable a per-caller concurrency group (CPPD-GATEFIX-001, CPPD-REQUIRED-001-T1).
 - 2026-11-23: **v6.8.0** pins guardrails 1.17.0, scaffold 1.14.0, and containerdevops 6.7.0. CodeQL does not request `security-events: write`. gcc-14-base is `dhi9`.
 - 2026-10-28: **v6.3.2** grants `actions: read` on the CodeQL job so `codeql-action/analyze` can read the workflow run. No image republish. Do not move v6.1.0 through v6.3.1.
 - 2026-10-28: **v6.3.0** on `fadd4e7` published the images (<https://github.com/pirlruc/cppdevops/actions/runs/40762360977>). Security dispatch <https://github.com/pirlruc/cppdevops/actions/runs/40762499368> succeeded. **v6.3.1** records the 6.3.0 index and linux/amd64 manifests in the reusable defaults and the Hub/GHCR pages. No second publish. Do not move v6.1.0 through v6.3.0.
@@ -301,3 +298,5 @@ gitconfig under `RUNNER_TEMP`.
 *Last updated: 2026-11-07 — Scorecard Code-Review, Fuzzing, and CII-Best-Practices stay open. See docs/scorecard-open-checks.md.*
 
 *Last updated: 2026-11-07 — vcpkg is not on the host PATH, so local cpp-registry verify stopped.*
+
+*Last updated: 2026-12-22 — v6.10.0 branch. Guardrails and scaffold 1.23.0, commondevops v6.29.0, ops-repo-ci and the required job, per-caller concurrency groups, security orchestrator.*

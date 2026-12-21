@@ -6,6 +6,11 @@ name: C++ Registry Verify (reusable)
 on:
   workflow_call:
     inputs:
+      concurrency_suffix:
+        description: Distinguishes parallel calls for one library in one caller run (CI-058). Empty is fine for a single call.
+        type: string
+        default: ''
+        required: false
       scripts_ref:
         description: Must equal the caller's uses pin (CI-034)
         required: false
@@ -41,6 +46,12 @@ on:
         required: false
 
 permissions: {}
+
+# One group per caller workflow, ref, repository, and suffix (CI-058).
+concurrency:
+  group: >-
+    ${{ format('cpp-registry-verify-{0}-{1}-{2}', github.workflow, github.ref, inputs.concurrency_suffix) }}
+  cancel-in-progress: true
 
 jobs:
   verify:

@@ -3,6 +3,11 @@ name: C++ Threshold Drift (reusable)
 on:
   workflow_call:
     inputs:
+      concurrency_suffix:
+        description: Distinguishes parallel calls for one library in one caller run (CI-058). Empty is fine for a single call.
+        type: string
+        default: ''
+        required: false
       runs_on:
         description: >-
           JSON value for runs-on. The default is the GitHub-hosted
@@ -27,14 +32,20 @@ on:
 permissions:
   contents: read
 
+# One group per caller workflow, ref, repository, and suffix (CI-058).
+concurrency:
+  group: >-
+    ${{ format('cpp-threshold-drift-{0}-{1}-{2}', github.workflow, github.ref, inputs.concurrency_suffix) }}
+  cancel-in-progress: true
+
 jobs:
   drift:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-threshold-drift.yml@a2af891c6d05fe2790bc5ddf761252c95185ce5f # v6.10.0
+    uses: pirlruc/commondevops/.github/workflows/common-threshold-drift.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
     with:
       runs_on: ${{ inputs.runs_on }}
       drift_script: ${{ inputs.drift_script }}
-      scripts_ref: a2af891c6d05fe2790bc5ddf761252c95185ce5f
+      scripts_ref: a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
     secrets:
       checkout_token: ${{ secrets.checkout_token }}
