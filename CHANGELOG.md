@@ -29,6 +29,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 - `docs/guardrails` and `.github/scaffold` are 1.23.0. commondevops callers pin v6.29.0. `release-digests` drops the deprecated `scripts_ref`.
 - `github/codeql-action` is 4.39.4. The C++ template pins semgrep v1.186.0.
+- The ci-cpp and ci-cpp-opencv bases are the December 2026 digests, and the drifted apt pins follow them (DOCKER-BUILD-006). Publishing waits for the next image release.
 
 ### Removed
 
