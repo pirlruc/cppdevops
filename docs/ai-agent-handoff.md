@@ -45,7 +45,7 @@ Contract reference: [`docs/workflows.md`](workflows.md).
 | `.github/scaffold` | tag **1.23.0** → `6147210a9d803e4d94833f325843cd50dc27fa9b` |
 | commondevops `uses:` and `scripts_ref` | **v6.29.0** `a67a2a71f9af7da3cea06e3ed1aed2aa25925a44`, one pin everywhere (CI-034) |
 | containerdevops `uses:` | **6.24.1** `451d04db5207cde496fc0f8737f934a21fc9e5d5` (image pipeline, hub description, devcontainer) |
-| Published images | The digests are in the "Image digests" sections of the newest GitHub Release. The scheduled rescans read them from there. Reusable defaults pin the 6.11.0 `linux/amd64` manifest (`c9d3e625…`). `cpp-security` and `cpp-infra` pin the ci-lint and ci-supply-chain digests that commondevops v6.29.0 uses |
+| Published images | The digests are in the "Image digests" sections of the newest GitHub Release. The scheduled rescans read them from there. Reusable defaults pin the 6.12.0 `linux/amd64` manifest (`4cc3336e…`), the first ci-cpp with abidiff. `cpp-security` and `cpp-infra` pin the ci-lint and ci-supply-chain digests that commondevops v6.29.0 uses |
 
 ## Delivery status
 
@@ -61,6 +61,8 @@ Contract reference: [`docs/workflows.md`](workflows.md).
 | CPPD-ECO-001 | Done in yaml (checklist shipped; library pin bumps are still those repos) |
 | CPPD-WF-003 | Done — digest docs, fail-closed memcheck (CI-035), security digest pin (`2.1.0`) |
 | CPPD-PIN-001 | Done (this wave) |
+| CPPD-WAVE6-001 | Done (v6.11.1: signed rescans) |
+| CPPD-TOOLS-001 | T1-T7 done (v6.12.0, v6.13.0: TSan, include-cleaner, property tests, abidiff image and `abi_check`). T8 (Benchmark) waits for the profile key in guardrails. T9 open |
 | Deviations remaining | None. `docs/guardrail-deviations.yml` is empty. |
 
 ## Mobile toolchain pins (`CPP-BUILD-012`)
@@ -152,14 +154,16 @@ python3 .github/scaffold/scripts/issues-sync.py \
 
 ## Suggested next work
 
-1. CPPD-SCAN-001 stays open. The Ubuntu pin is only in `docker/ci-cpp-opencv/Dockerfile`. Do not leave 24.04. Do not retag v6.3.0 through v6.3.2.
-2. Callers that need vcpkg must pin the `linux/amd64` image manifest `sha256:b8da2259…`, not the tag index `sha256:b92e65c8…`. The same rule applies to `ci-cpp-opencv` (image `sha256:c167f4b2…`, index `sha256:79089fae…`).
-3. Library callers pass `run_ios: false`. iOS is a recorded `CPP-BUILD-010` deviation.
-4. The weekly token audit passes the three read tokens. `SCORECARD_TOKEN` is not set. Expiries were confirmed on 2026-10-23.
-5. v6.1.0 is the image release. Digests are in that GitHub Release. Do not publish another Release only to reprint Hub pages. v6.0.1 stays a tag with no Release.
-6. Hub Overviews for the four images update on a push to `main` when `docs/docker-hub*.md` changes, and on `workflow_dispatch`. That calls [container-hub-description](https://github.com/pirlruc/containerdevops/blob/6.3.0/.github/workflows/container-hub-description.yml) and does not republish images.
-7. CPPD-PRIV-001 is done. The reusable C++ jobs already set `container.credentials`. Scorecard alerts 298, 308, and 300 were dismissed under CI-042 (review 2026-12-31). Alerts on jobs that also hold `packages: write`, `actions: write`, or `id-token: write` stay open.
-8. CPPD-PKG-001 is open. Before any library leaves `c4309e56`, add bifrost-cpp, bor-cpp, draupnir-cpp, edda-cpp, heimdallcv, mimir-cpp, mjolnir-cpp, nornir-cpp, and runa-cpp to the private `ci-lint` and `ci-supply-chain` allow lists. Those pins do not pull the packages today. `ci-iac` has no library caller.
+1. CPPD-TOOLS-001-T9: run cppcheck and clang-tidy on the same translation units. T8 (Benchmark) starts when the guardrails profile has the delta key.
+2. The first caller that turns on `abi_check` is the first real run of the baseline worktree, the two builds and the report upload. Self-CI has no tagged library. Watch that run.
+3. CPPD-REQUIRED-001-T2 (caller harness case file) needs containerdevops read access to the private ci-cpp and ci-cpp-opencv packages.
+4. Callers move to 6.13.0 to get `run_tsan`, `include_cleaner`, `property_test_label` and `abi_check`. Each is off by default.
+5. CPPD-SCAN-001 stays open. The Ubuntu pin is only in `docker/ci-cpp-opencv/Dockerfile`. Do not leave 24.04. Do not retag v6.3.0 through v6.3.2.
+6. Library callers pass `run_ios: false`. iOS is a recorded `CPP-BUILD-010` deviation.
+7. The weekly token audit passes the three read tokens. `SCORECARD_TOKEN` is not set. Expiries were confirmed on 2026-10-23.
+8. Hub Overviews for the four images update on a push to `main` when `docs/docker-hub*.md` changes, and on `workflow_dispatch`. That calls [container-hub-description](https://github.com/pirlruc/containerdevops/blob/6.3.0/.github/workflows/container-hub-description.yml) and does not republish images.
+9. CPPD-PRIV-001 is done. The reusable C++ jobs already set `container.credentials`. Scorecard alerts 298, 308, and 300 were dismissed under CI-042 (review 2026-12-31). Alerts on jobs that also hold `packages: write`, `actions: write`, or `id-token: write` stay open.
+10. CPPD-PKG-001 is open. Before any library leaves `c4309e56`, add bifrost-cpp, bor-cpp, draupnir-cpp, edda-cpp, heimdallcv, mimir-cpp, mjolnir-cpp, nornir-cpp, and runa-cpp to the private `ci-lint` and `ci-supply-chain` allow lists. Those pins do not pull the packages today. `ci-iac` has no library caller.
 
 ## vcpkg
 
@@ -187,6 +191,8 @@ gitconfig under `RUNNER_TEMP`.
 
 ## Recent history
 
+- 2026-12-22: **v6.13.0** adds `abi_check`, `abi_baseline_ref` and `abi_library` to cpp-quality (`scripts/run-abidiff.sh`, strict CPP-API-011: any ABI change is a finding) and pins the 6.12.0 digest everywhere. No image publish.
+- 2026-12-22: **v6.12.0** adds `run_tsan` (cpp-dynamic), `include_cleaner` (cpp-quality) and `property_test_label` (cpp-tests), each with a fixture pair in the self-CI `fixtures` job, and publishes ci-cpp 6.12.0 with abidiff only (no python3-git). cosign verified.
 - 2026-12-22: **v6.11.1** writes the 6.11.0 digests into the reusables and docs, moves ci-lint and ci-supply-chain to the commondevops v6.29.0 digests, and turns on `verify_signature` for the six rescans.
 - 2026-12-22: **v6.11.0** publishes ci-cpp and ci-cpp-opencv through the containerdevops pipeline (CPPD-PUBSAFE-001, CPPD-BASE-001). Signatures verified with cosign.
 - 2026-12-22: **v6.10.0** (`feature-ops-baseline`) moves guardrails and scaffold to 1.23.0 and commondevops to v6.29.0, adopts `ops-repo-ci`, the required job and the security orchestrator, and gives every reusable a per-caller concurrency group (CPPD-GATEFIX-001, CPPD-REQUIRED-001-T1).
@@ -313,4 +319,4 @@ gitconfig under `RUNNER_TEMP`.
 
 *Last updated: 2026-11-07 — vcpkg is not on the host PATH, so local cpp-registry verify stopped.*
 
-*Last updated: 2026-12-22 — v6.11.1 digest write-back and signature checks on the rescans.*
+*Last updated: 2026-12-22 — v6.12.0 and v6.13.0: the CPPD-TOOLS-001 inputs, fixture pairs and abidiff.*
