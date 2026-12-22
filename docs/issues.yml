@@ -2138,3 +2138,43 @@ milestones:
           - .github/workflows/
         verification:
         - cosign verify passes on each new tag index
+    - id: CPPD-HDRTIDY-001
+      status: open
+      title: Run clang-tidy on the headers of a header-only library
+      decision: >-
+        In the context of cpp-quality on a header-only library, facing a
+        configure with tests off that writes no translation unit, so that
+        clang-tidy is skipped and no header is checked, we decided to give
+        clang-tidy a generated translation unit per public header, to achieve
+        CPP-LINT-005 on every library, accepting one more compile per header.
+      overview:
+        problem: >-
+          The clang-tidy step exits 0 with "header-only: no compile_commands;
+          skipping clang-tidy" when build/compile_commands.json is missing and
+          src has no *.cpp. Configure runs with PIRLRUC_WITH_TESTS=OFF, so an
+          INTERFACE library has no compile command, and a configure that fails
+          (continue-on-error) takes the same path. No header of such a library
+          reaches clang-tidy.
+        goal: >-
+          For a library with no translation unit, the step compiles one
+          generated source per public header with the target's flags and runs
+          clang-tidy on it, and a missing configure fails (CI-035).
+      acceptance_criteria:
+      - A header-only fixture with a clang-tidy finding in a header fails, and the clean one passes
+      - The step never exits 0 without running clang-tidy on at least one unit
+      - A configure failure fails the step
+      guardrail_refs:
+      - CPP-LINT-005
+      - CI-035
+      tasks:
+      - id: CPPD-HDRTIDY-001-T1
+        status: open
+        title: Lint a header-only library through generated translation units
+        instructions:
+          files:
+          - .github/workflows/cpp-quality.yml
+          - scripts/lint-units.sh
+          - scripts/check-fixtures.sh
+        verification:
+        - The header-only fixture pair gives the expected results in check-fixtures.sh
+        - The local CI passes
