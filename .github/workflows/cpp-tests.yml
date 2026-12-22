@@ -60,6 +60,15 @@ on:
         type: boolean
         default: true
 
+      property_test_label:
+        description: >-
+          ctest label of the RapidCheck property tests (CPP-TEST-009). Empty
+          skips the check. When set, the job fails closed unless at least one
+          test has the label and each sets RC_PARAMS with seed=<integer> in its
+          ENVIRONMENT (CPP-TEST-008). The tests run in the normal ctest step.
+        required: false
+        type: string
+        default: ""
       container_username:
         description: >-
           Registry username for container_token. Empty uses github.actor.
@@ -178,6 +187,13 @@ jobs:
               -DCMAKE_CXX_COMPILER=clang++ \
               -DCMAKE_CXX_FLAGS="-stdlib=libc++ --coverage -Wdocumentation -Wdocumentation-unknown-command -Werror=documentation -Werror=documentation-unknown-command"
           cmake --build build -j
+
+      - name: Require seeded property tests (fail closed, CI-035)
+        if: inputs.property_test_label != '' && steps.build.outcome == 'success'
+        working-directory: ${{ inputs.library_path }}
+        env:
+          PROPERTY_TEST_LABEL: ${{ inputs.property_test_label }}
+        run: python3 "${GITHUB_WORKSPACE}/_cppdevops/scripts/check-property-tests.py" build "${PROPERTY_TEST_LABEL}"
 
       - name: Run tests
         id: ctest

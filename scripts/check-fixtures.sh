@@ -2,7 +2,7 @@
 # Run each fixtures/<tool> pass and fail case inside a ci-cpp image.
 #
 # Usage: sh scripts/check-fixtures.sh --image IMAGE [tool...]
-#   tool: tsan include-cleaner (default: both)
+#   tool: tsan include-cleaner rapidcheck (default: all three)
 #
 # A pass case must exit 0. A fail case must fail for its one known
 # reason: the check exits non-zero and prints that tool's finding. A
@@ -10,12 +10,14 @@
 # reason, counts as a wrong result. Exit 0 only when every case is right.
 #
 # Each case runs in its own container as uid 1000 with the repository at
-# /work. The image is never pulled.
+# /work. The image is never pulled. rapidcheck needs vcpkg: the binary
+# cache and downloads live in a host directory (CPPDEVOPS_VCPKG_CACHE,
+# default ${HOME}/.cache/cppdevops-vcpkg) so the Docker disk stays small.
 #
 # Build output goes under fixtures/**/build*/, which .gitignore covers.
 set -eu
 
-ALL_TOOLS="tsan include-cleaner"
+ALL_TOOLS="tsan include-cleaner rapidcheck"
 CLANG_DOC_FLAGS="-Wdocumentation -Wdocumentation-unknown-command -Werror=documentation -Werror=documentation-unknown-command"
 
 usage() {
@@ -135,12 +137,38 @@ case_include_cleaner() {
 	verdict "not used directly [misc-include-cleaner"
 }
 
+# CPP-TEST-009 and CPP-TEST-008: the cpp-tests.yml configure with vcpkg,
+# then the ctest label property. The fixed seed comes from the test's
+# ENVIRONMENT property.
+case_rapidcheck() {
+	cd "/work/fixtures/rapidcheck/$1"
+	fresh_build_dir build
+	mkdir -p /vcpkg-cache/downloads
+	step env USE_VCPKG=true VCPKG_DOWNLOADS=/vcpkg-cache/downloads \
+		sh /work/scripts/cmake-ci.sh --preset ci-linux \
+		-DPIRLRUC_WITH_TESTS=ON \
+		-DFX_BUILD_TESTS=ON \
+		-DPIRLRUC_WITH_COVERAGE=ON \
+		"-DCMAKE_CXX_FLAGS=-stdlib=libc++ --coverage ${CLANG_DOC_FLAGS}"
+	step cmake --build build -j
+	# The cpp-tests check: the label exists and each test is seeded.
+	step python3 /work/scripts/check-property-tests.py build property
+	measure ctest --test-dir build -L '^property$' --no-tests=error --output-on-failure -V
+	if ! grep -qF "Using configuration: seed=20261222" "${LOG}"; then
+		tail -n 40 "${LOG}"
+		result "property test ran without the fixed seed"
+		exit 2
+	fi
+	verdict "Falsifiable"
+}
+
 in_container() {
 	tool="$1"
 	kase="$2"
 	case "${tool}" in
 	tsan) case_tsan "${kase}" ;;
 	include-cleaner) case_include_cleaner "${kase}" ;;
+	rapidcheck) case_rapidcheck "${kase}" ;;
 	*)
 		result "unknown tool ${tool}"
 		exit 2
@@ -167,7 +195,7 @@ while [ $# -gt 0 ]; do
 		shift 2
 		;;
 	-h | --help) usage ;;
-	tsan | include-cleaner)
+	tsan | include-cleaner | rapidcheck)
 		tools="${tools} $1"
 		shift
 		;;
@@ -186,6 +214,7 @@ if ! docker image inspect "${image}" >/dev/null 2>&1; then
 fi
 
 root="$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd -P)"
+cache="${CPPDEVOPS_VCPKG_CACHE:-${HOME}/.cache/cppdevops-vcpkg}"
 logs="${root}/fixtures/build-check"
 mkdir -p "${logs}"
 
@@ -195,13 +224,17 @@ trap 'if [ -n "${container}" ]; then docker rm -f "${container}" >/dev/null 2>&1
 trap 'exit 130' INT TERM
 
 # The image runs as uid 1000. A checkout that another uid owns, such as a
-# CI runner's, would refuse the case's build directories, so open each
-# fixture folder to it first. A local checkout as uid 1000 is left alone.
-if [ "$(id -u)" -ne 1000 ]; then
-	for tool in ${tools}; do
-		chmod -R a+rwX "${root}/fixtures/${tool}"
-	done
-fi
+# CI runner's, would refuse the case's build directories, so open what
+# this uid owns to it. Files a case wrote already belong to uid 1000 and
+# this uid may not change them. A local checkout as uid 1000 is left alone.
+open_to_cases() {
+	if [ "$(id -u)" -ne 1000 ]; then
+		find "$1" -user "$(id -u)" -exec chmod a+rwX {} +
+	fi
+}
+for tool in ${tools}; do
+	open_to_cases "${root}/fixtures/${tool}"
+done
 
 status=0
 for tool in ${tools}; do
@@ -210,6 +243,12 @@ for tool in ${tools}; do
 		log="${logs}/${tool}-${kase}.log"
 		set -- docker run --rm --pull never --name "${container}" --network host \
 			--user 1000:1000 -v "${root}:/work" -w /work
+		if [ "${tool}" = "rapidcheck" ]; then
+			mkdir -p "${cache}"
+			# The same uid 1000 writes the binary cache and the downloads.
+			open_to_cases "${cache}"
+			set -- "$@" -v "${cache}:/vcpkg-cache"
+		fi
 		set -- "$@" "${image}" sh /work/scripts/check-fixtures.sh --in-container "${tool}" "${kase}"
 		rc=0
 		"$@" >"${log}" 2>&1 || rc=$?
