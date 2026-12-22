@@ -1,8 +1,13 @@
 ---
-# Thin caller — one context per image name, matching commondevops:
-# docker/ci-cpp (Debian unsuffixed and Alpine -alpine, both with vcpkg) and
-# docker/ci-cpp-opencv. ci-cpp-ubuntu and ci-cpp-vcpkg stopped at 6.3.0.
-# Devcontainers stay Ubuntu.
+# Thin caller: one containerdevops image pipeline per image name.
+# docker/ci-cpp publishes Debian (unsuffixed and -debian) and Alpine (-alpine),
+# both with vcpkg. docker/ci-cpp-opencv publishes one Ubuntu image.
+# Each pipeline lints, builds, runs the structure test and a blocking library
+# scan with the image's ignore file, then publishes, signs and writes its own
+# "Image digests" section into the release. A release publishes an image only
+# when its folder changed since the last tag that published it. The pipeline
+# reads the repository visibility from the API, so a schedule run signs too.
+# ci-cpp-ubuntu and ci-cpp-vcpkg stopped at 6.3.0. Devcontainers stay Ubuntu.
 name: CI C++ Image
 
 on:
@@ -29,448 +34,96 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Only a pull request run is safe to cancel. The others can publish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
-  lint:
+  ci-cpp:
     if: >-
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
        github.event.pull_request.head.repo.full_name == github.repository)
-    permissions:
-      contents: read
-      packages: read
-      security-events: write
-    uses: pirlruc/containerdevops/.github/workflows/container-lint.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-    with:
-      dockerfile: docker/ci-cpp/Dockerfile
-      working_directory: .
-      scripts_ref: ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-      runner_image: ""
-      run_infra_lint: false
-      run_secrets_scan: true
-      blocking: ${{ github.event_name == 'workflow_dispatch' && inputs.blocking || github.event_name != 'workflow_dispatch' }}
-
-  build:
-    needs: [lint]
-    # Status function first, so the need results below decide (CI-071).
-    if: >-
-      !cancelled() && needs.lint.result == 'success' && (github.event.pull_request.user.login !=
-      'dependabot[bot]' && (github.event_name != 'pull_request' ||
-      github.event.pull_request.head.repo.full_name == github.repository))
-    permissions:
-      contents: read
-      packages: write
-    uses: pirlruc/containerdevops/.github/workflows/container-build.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-    with:
-      context: docker/ci-cpp
-      dockerfile: docker/ci-cpp/Dockerfile
-      image_name: ci-cpp:ci
-      artifact_name: container-image-ci-cpp
-      handoff_package: ci-cpp
-      structure_test_config: docker/ci-cpp/container-structure-test.yml
-      scripts_ref: ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-      blocking: ${{ github.event_name == 'workflow_dispatch' && inputs.blocking || github.event_name != 'workflow_dispatch' }}
-      size_class: ci_toolchain
-      image_title: ci-cpp
-      image_description: >-
-        Short-lived C++ CI toolchain: Clang/libc++, CMake, Ninja, vcpkg,
-        cppcheck, clang-tidy/format, Doxygen, gcovr, lizard, Metrix++,
-        libclang, valgrind. Debian 13. Non-root 1000:1000, linux/amd64.
-      image_documentation: https://github.com/pirlruc/cppdevops
-      image_url: https://hub.docker.com/r/pirlruc/ci-cpp
-      dhi_login: true
-    secrets:
-      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-
-  scan:
-    needs: build
-    # Status function first, so the need results below decide (CI-071).
-    if: >-
-      !cancelled() && needs.build.result == 'success' && (github.event.pull_request.user.login !=
-      'dependabot[bot]' && (github.event_name != 'pull_request' ||
-      github.event.pull_request.head.repo.full_name == github.repository))
-    permissions:
-      actions: read
-      contents: read
-      security-events: write
-      packages: read
-    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-    with:
-      image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
-      results_artifact: container-scan-results-ci-cpp
-      sarif_category: trivy-image-ci-cpp
-      scripts_ref: ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-      pkg_types: library
-      ignorefile: docker/ci-cpp/.trivyignore.yaml
-      blocking: ${{ github.event_name == 'workflow_dispatch' && inputs.blocking || github.event_name != 'workflow_dispatch' }}
-
-  scan-posture:
-    needs: build
-    # Status function first, so the need results below decide (CI-071).
-    if: >-
-      !cancelled() && needs.build.result == 'success' && (github.event.pull_request.user.login !=
-      'dependabot[bot]' && (github.event_name != 'pull_request' ||
-      github.event.pull_request.head.repo.full_name == github.repository))
-    permissions:
-      actions: read
-      contents: read
-      security-events: write
-      packages: read
-    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-    with:
-      image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
-      results_artifact: container-scan-posture-ci-cpp
-      sarif_category: trivy-posture-ci-cpp
-      scripts_ref: ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-      pkg_types: os,library
-      ignorefile: none
-      blocking: false
-
-  publish:
-    needs: [build, scan]
-    # Status function first, so the need results below decide (CI-071).
-    if: >-
-      !cancelled() && needs.build.result == 'success' && needs.scan.result == 'success' &&
-      (github.event.pull_request.user.login != 'dependabot[bot]' && (github.event_name == 'release'
-      || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' &&
-      inputs.publish)))
-    permissions:
-      contents: read
-      packages: write
-      id-token: write
-      attestations: write
-    uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-    with:
-      context: docker/ci-cpp
-      dockerfile: docker/ci-cpp/Dockerfile
-      image_name: ci-cpp
-      dockerhub_image: pirlruc/ci-cpp
-      scripts_ref: ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-      platforms: linux/amd64
-      tag_suffix: -debian
-      tag_alias_unsuffixed: true
-      image_title: ci-cpp
-      image_description: >-
-        Short-lived C++ CI toolchain: Clang/libc++, CMake, Ninja, vcpkg,
-        cppcheck, clang-tidy/format, Doxygen, gcovr, lizard, Metrix++,
-        libclang, valgrind. Debian 13. Non-root 1000:1000, linux/amd64.
-      image_documentation: https://hub.docker.com/r/pirlruc/ci-cpp
-      image_url: https://hub.docker.com/r/pirlruc/ci-cpp
-      image_vendor: pirlruc
-      dockerhub_readme: docs/docker-hub-ci-cpp.md
-      dockerhub_short_description: >-
-        C++ CI toolchain: Clang/libc++, CMake, Ninja, quality and coverage tools
-      sign: ${{ github.event.repository.visibility == 'public' }}
-      blocking: true
-      dhi_login: true
-      tag_latest: ${{ github.event_name != 'release' || github.event.release.prerelease == false }}
-      environment: ${{ github.event_name == 'release' && 'release' || '' }}
-      verify_platforms: true
-      verify_command: clang++ --version
-      source_image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
-    secrets:
-      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-
-  cleanup:
-    needs: [build, scan, publish]
-    # Status function first, so the need results below decide (CI-071).
-    if: >-
-      always() && needs.build.result == 'success' && needs.build.outputs.handoff_tag != '' &&
-      (needs.scan.result != 'success' || needs.publish.result != 'success')
-    permissions:
-      packages: write
-    uses: pirlruc/containerdevops/.github/workflows/container-handoff-cleanup.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-    with:
-      package: ${{ needs.build.outputs.handoff_package }}
-      tag: ${{ needs.build.outputs.handoff_tag }}
-
-  lint-alpine:
-    if: >-
-      github.event.pull_request.user.login != 'dependabot[bot]' &&
-      (github.event_name != 'pull_request' ||
-       github.event.pull_request.head.repo.full_name == github.repository)
-    permissions:
-      contents: read
-      packages: read
-      security-events: write
-    uses: pirlruc/containerdevops/.github/workflows/container-lint.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-    with:
-      dockerfile: docker/ci-cpp/Dockerfile.alpine
-      working_directory: .
-      scripts_ref: ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-      runner_image: ""
-      run_infra_lint: false
-      run_secrets_scan: true
-      blocking: ${{ github.event_name == 'workflow_dispatch' && inputs.blocking || github.event_name != 'workflow_dispatch' }}
-
-  build-alpine:
-    needs: [lint-alpine]
-    # Status function first, so the need results below decide (CI-071).
-    if: >-
-      !cancelled() && needs.lint-alpine.result == 'success' &&
-      (github.event.pull_request.user.login != 'dependabot[bot]' && (github.event_name !=
-      'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))
-    permissions:
-      contents: read
-      packages: write
-    uses: pirlruc/containerdevops/.github/workflows/container-build.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-    with:
-      context: docker/ci-cpp
-      dockerfile: docker/ci-cpp/Dockerfile.alpine
-      image_name: ci-cpp:ci-alpine
-      artifact_name: container-image-ci-cpp-alpine
-      handoff_package: ci-cpp
-      structure_test_config: docker/ci-cpp/container-structure-test.yml
-      scripts_ref: ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-      blocking: ${{ github.event_name == 'workflow_dispatch' && inputs.blocking || github.event_name != 'workflow_dispatch' }}
-      size_class: ci_toolchain
-      image_title: ci-cpp
-      image_description: >-
-        Short-lived C++ CI toolchain. Alpine. Non-root 1000:1000, linux/amd64.
-      image_documentation: https://github.com/pirlruc/cppdevops
-      image_url: https://hub.docker.com/r/pirlruc/ci-cpp
-      dhi_login: true
-    secrets:
-      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-
-  scan-alpine:
-    needs: build-alpine
-    # Status function first, so the need results below decide (CI-071).
-    if: >-
-      !cancelled() && needs.build-alpine.result == 'success' &&
-      (github.event.pull_request.user.login != 'dependabot[bot]' && (github.event_name !=
-      'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))
-    permissions:
-      actions: read
-      contents: read
-      security-events: write
-      packages: read
-    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-    with:
-      image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
-      results_artifact: container-scan-results-ci-cpp-alpine
-      sarif_category: trivy-image-ci-cpp-alpine
-      scripts_ref: ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-      pkg_types: library
-      ignorefile: docker/ci-cpp/.trivyignore.yaml
-      blocking: ${{ github.event_name == 'workflow_dispatch' && inputs.blocking || github.event_name != 'workflow_dispatch' }}
-
-  scan-posture-alpine:
-    needs: build-alpine
-    # Status function first, so the need results below decide (CI-071).
-    if: >-
-      !cancelled() && needs.build-alpine.result == 'success' &&
-      (github.event.pull_request.user.login != 'dependabot[bot]' && (github.event_name !=
-      'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))
-    permissions:
-      actions: read
-      contents: read
-      security-events: write
-      packages: read
-    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-    with:
-      image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
-      results_artifact: container-scan-posture-ci-cpp-alpine
-      sarif_category: trivy-posture-ci-cpp-alpine
-      scripts_ref: ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-      pkg_types: os,library
-      ignorefile: none
-      blocking: false
-
-  publish-alpine:
-    needs: [build-alpine, scan-alpine]
-    # Status function first, so the need results below decide (CI-071).
-    if: >-
-      !cancelled() && needs.build-alpine.result == 'success' && needs.scan-alpine.result ==
-      'success' && (github.event.pull_request.user.login != 'dependabot[bot]' && (github.event_name
-      == 'release' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch'
-      && inputs.publish)))
-    permissions:
-      contents: read
-      packages: write
-      id-token: write
-      attestations: write
-    uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-    with:
-      context: docker/ci-cpp
-      dockerfile: docker/ci-cpp/Dockerfile.alpine
-      image_name: ci-cpp
-      dockerhub_image: pirlruc/ci-cpp
-      scripts_ref: ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-      platforms: linux/amd64
-      tag_suffix: -alpine
-      tag_alias_unsuffixed: false
-      tag_latest: ${{ github.event_name != 'release' || github.event.release.prerelease == false }}
-      environment: ${{ github.event_name == 'release' && 'release' || '' }}
-      image_title: ci-cpp
-      image_description: >-
-        C++ analysis toolchain plus vcpkg, Alpine 3.24, Clang 20. Non-root 1000:1000, linux/amd64.
-      image_documentation: https://hub.docker.com/r/pirlruc/ci-cpp
-      image_url: https://hub.docker.com/r/pirlruc/ci-cpp
-      dockerhub_readme: docs/docker-hub-ci-cpp.md
-      sign: ${{ github.event.repository.visibility == 'public' }}
-      blocking: true
-      dhi_login: true
-      verify_command: clang++ --version
-      source_image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
-    secrets:
-      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-
-  lint-opencv:
-    if: >-
-      github.event.pull_request.user.login != 'dependabot[bot]' &&
-      (github.event_name != 'pull_request' ||
-       github.event.pull_request.head.repo.full_name == github.repository)
-    permissions:
-      contents: read
-      packages: read
-      security-events: write
-    uses: pirlruc/containerdevops/.github/workflows/container-lint.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-    with:
-      dockerfile: docker/ci-cpp-opencv/Dockerfile
-      working_directory: .
-      scripts_ref: ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-      runner_image: ""
-      run_infra_lint: false
-      run_secrets_scan: true
-      blocking: ${{ github.event_name == 'workflow_dispatch' && inputs.blocking || github.event_name != 'workflow_dispatch' }}
-
-  build-opencv:
-    needs: [lint-opencv]
-    # Status function first, so the need results below decide (CI-071).
-    if: >-
-      !cancelled() && needs.lint-opencv.result == 'success' &&
-      (github.event.pull_request.user.login != 'dependabot[bot]' && (github.event_name !=
-      'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))
-    permissions:
-      contents: read
-      packages: write
-    uses: pirlruc/containerdevops/.github/workflows/container-build.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-    with:
-      context: docker/ci-cpp-opencv
-      dockerfile: docker/ci-cpp-opencv/Dockerfile
-      image_name: ci-cpp-opencv:ci
-      artifact_name: container-image-ci-cpp-opencv
-      handoff_package: ci-cpp-opencv
-      structure_test_config: docker/ci-cpp-opencv/container-structure-test.yml
-      scripts_ref: ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-      blocking: ${{ github.event_name == 'workflow_dispatch' && inputs.blocking || github.event_name != 'workflow_dispatch' }}
-      size_class: ci_toolchain
-      image_title: ci-cpp-opencv
-      image_description: >-
-        Compile image with OpenCV 4.14.0, Eigen 3.4, a libc++ vcpkg, and analysis tools.
-        Non-root 1000:1000, linux/amd64.
-      image_documentation: https://github.com/pirlruc/cppdevops
-      image_url: https://hub.docker.com/r/pirlruc/ci-cpp-opencv
-      dhi_login: false
-
-  scan-opencv:
-    needs: build-opencv
-    # Status function first, so the need results below decide (CI-071).
-    if: >-
-      !cancelled() && needs.build-opencv.result == 'success' &&
-      (github.event.pull_request.user.login != 'dependabot[bot]' && (github.event_name !=
-      'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))
-    permissions:
-      actions: read
-      contents: read
-      security-events: write
-      packages: read
-    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-    with:
-      image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build-opencv.outputs.handoff_package, needs.build-opencv.outputs.digest) }}
-      results_artifact: container-scan-results-ci-cpp-opencv
-      sarif_category: trivy-image-ci-cpp-opencv
-      scripts_ref: ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-      pkg_types: library
-      ignorefile: docker/ci-cpp-opencv/.trivyignore.yaml
-      blocking: ${{ github.event_name == 'workflow_dispatch' && inputs.blocking || github.event_name != 'workflow_dispatch' }}
-
-  scan-posture-opencv:
-    needs: build-opencv
-    # Status function first, so the need results below decide (CI-071).
-    if: >-
-      !cancelled() && needs.build-opencv.result == 'success' &&
-      (github.event.pull_request.user.login != 'dependabot[bot]' && (github.event_name !=
-      'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))
-    permissions:
-      actions: read
-      contents: read
-      security-events: write
-      packages: read
-    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-    with:
-      image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build-opencv.outputs.handoff_package, needs.build-opencv.outputs.digest) }}
-      results_artifact: container-scan-posture-ci-cpp-opencv
-      sarif_category: trivy-posture-ci-cpp-opencv
-      scripts_ref: ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-      pkg_types: os,library
-      ignorefile: none
-      blocking: false
-
-  publish-opencv:
-    needs: [build-opencv, scan-opencv]
-    # Status function first, so the need results below decide (CI-071).
-    if: >-
-      !cancelled() && needs.build-opencv.result == 'success' && needs.scan-opencv.result ==
-      'success' && (github.event.pull_request.user.login != 'dependabot[bot]' && (github.event_name
-      == 'release' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch'
-      && inputs.publish)))
-    permissions:
-      contents: read
-      packages: write
-      id-token: write
-      attestations: write
-    uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-    with:
-      context: docker/ci-cpp-opencv
-      dockerfile: docker/ci-cpp-opencv/Dockerfile
-      image_name: ci-cpp-opencv
-      dockerhub_image: pirlruc/ci-cpp-opencv
-      scripts_ref: ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
-      platforms: linux/amd64
-      image_title: ci-cpp-opencv
-      image_description: >-
-        Compile image with OpenCV 4.14.0, Eigen 3.4, a libc++ vcpkg, and analysis tools.
-      image_documentation: https://hub.docker.com/r/pirlruc/ci-cpp-opencv
-      image_url: https://hub.docker.com/r/pirlruc/ci-cpp-opencv
-      dockerhub_readme: docs/docker-hub-ci-cpp-opencv.md
-      dockerhub_short_description: C++ compile image with OpenCV 4.14 and Eigen 3.4
-      sign: ${{ github.event.repository.visibility == 'public' }}
-      blocking: true
-      dhi_login: false
-      tag_latest: ${{ github.event_name != 'release' || github.event.release.prerelease == false }}
-      environment: ${{ github.event_name == 'release' && 'release' || '' }}
-      verify_command: clang++ --version
-      source_image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build-opencv.outputs.handoff_package, needs.build-opencv.outputs.digest) }}
-    secrets:
-      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-
-  # REL-PUB-005. Append the published digests after every image publish succeeds.
-  release-digests:
-    needs: [publish, publish-alpine, publish-opencv]
-    # Status function first, so the need results below decide (CI-071).
-    if: >-
-      !cancelled() &&
-      github.event_name == 'release' &&
-      needs.publish.result == 'success' &&
-      needs.publish-alpine.result == 'success' &&
-      needs.publish-opencv.result == 'success'
     permissions:
       contents: write
-      packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+      packages: write
+      actions: read
+      security-events: write
+      id-token: write
+      attestations: write
+    uses: pirlruc/containerdevops/.github/workflows/container-image-pipeline.yml@451d04db5207cde496fc0f8737f934a21fc9e5d5 # 6.24.1
     with:
-      images: >-
-        ghcr.io/${{ github.repository_owner }}/ci-cpp:${{ github.event.release.tag_name }}
-        ghcr.io/${{ github.repository_owner }}/ci-cpp:${{ github.event.release.tag_name }}-alpine
-        ghcr.io/${{ github.repository_owner }}/ci-cpp-opencv:${{ github.event.release.tag_name }}
+      image_name: ci-cpp
+      release_paths: docker/ci-cpp/
+      context: docker/ci-cpp
+      dockerfile: docker/ci-cpp/Dockerfile
+      dockerfile_alpine: docker/ci-cpp/Dockerfile.alpine
+      structure_test_config: docker/ci-cpp/container-structure-test.yml
+      ignorefile: docker/ci-cpp/.trivyignore.yaml
+      description: >-
+        Short-lived C++ CI toolchain: Clang/libc++, CMake, Ninja, vcpkg,
+        cppcheck, clang-tidy/format, Doxygen, gcovr, lizard, Metrix++, libclang,
+        valgrind. Debian 13. Non-root 1000:1000, linux/amd64.
+      description_alpine: >-
+        C++ analysis toolchain plus vcpkg, Alpine 3.24, Clang 20. Non-root
+        1000:1000, linux/amd64.
+      dockerhub_image: pirlruc/ci-cpp
+      dockerhub_readme: docs/docker-hub-ci-cpp.md
+      dockerhub_short_description: "C++ CI toolchain: Clang/libc++, CMake, Ninja, quality and coverage tools"
+      documentation_url: https://hub.docker.com/r/pirlruc/ci-cpp
+      verify_command: clang++ --version
+      unsuffixed_owner: debian
+      vendor_vex: true
+      dhi_login: true
+      # cppdevops-ci.yml runs the shared infra lint.
+      run_infra_lint: false
+      tag_latest: ${{ github.event_name != 'release' || github.event.release.prerelease == false }}
+      scripts_ref: 451d04db5207cde496fc0f8737f934a21fc9e5d5 # 6.24.1
+      blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
+      publish: ${{ github.event_name == 'release' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  ci-cpp-opencv:
+    if: >-
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: write
+      packages: write
+      actions: read
+      security-events: write
+      id-token: write
+      attestations: write
+    uses: pirlruc/containerdevops/.github/workflows/container-image-pipeline.yml@451d04db5207cde496fc0f8737f934a21fc9e5d5 # 6.24.1
+    with:
+      image_name: ci-cpp-opencv
+      release_paths: docker/ci-cpp-opencv/
+      context: docker/ci-cpp-opencv
+      dockerfile: docker/ci-cpp-opencv/Dockerfile
+      structure_test_config: docker/ci-cpp-opencv/container-structure-test.yml
+      ignorefile: docker/ci-cpp-opencv/.trivyignore.yaml
+      description: >-
+        Compile image with OpenCV 4.14.0, Eigen 3.4, a libc++ vcpkg, and
+        analysis tools. Ubuntu 24.04. Non-root 1000:1000, linux/amd64.
+      dockerhub_image: pirlruc/ci-cpp-opencv
+      dockerhub_readme: docs/docker-hub-ci-cpp-opencv.md
+      dockerhub_short_description: C++ compile image with OpenCV 4.14 and Eigen 3.4
+      documentation_url: https://hub.docker.com/r/pirlruc/ci-cpp-opencv
+      verify_command: clang++ --version
+      # One Ubuntu image: no Alpine variant, and only the unsuffixed tag.
+      include_alpine: false
+      unsuffixed_owner: debian
+      debian_tag_suffix: ""
+      run_infra_lint: false
+      tag_latest: ${{ github.event_name != 'release' || github.event.release.prerelease == false }}
+      scripts_ref: 451d04db5207cde496fc0f8737f934a21fc9e5d5 # 6.24.1
+      blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
+      publish: ${{ github.event_name == 'release' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

@@ -116,11 +116,17 @@ ENV DEBIAN_FRONTEND=noninteractive \
     VCPKG_OVERLAY_TRIPLETS=/opt/vcpkg-triplets \
     VCPKG_OVERLAY_PORTS=/opt/vcpkg-overlays
 
-RUN apt-get update \
+# apt-pins.txt pins login and passwd above the base, which still ships the
+# versions with fixed CVEs. The list sits in a file because dockle reads
+# "passwd=<version>" in a RUN line as a stored credential (CIS-DI-0010).
+RUN --mount=type=bind,source=apt-pins.txt,target=/tmp/apt-pins.txt \
+    apt-get update \
+ && xargs --arg-file=/tmp/apt-pins.txt apt-get install -y --no-install-recommends \
  && apt-get install -y --no-install-recommends \
       ca-certificates=20261130ubuntu0.24.04.1 \
       clang=1:18.0-59~exp2 \
       cmake=3.28.3-1build7 \
+      dpkg=1.22.6ubuntu6.7 \
       git=1:2.43.0-1ubuntu7.5 \
       gzip=1.12-1ubuntu3.2 \
       libc++-dev=1:18.0-59~exp2 \
