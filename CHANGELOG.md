@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.11.0] - 2026-12-22
+
 ### Changed (stricter)
 
 - A release publishes an image only after a blocking library scan with its `.trivyignore.yaml`, dockle (FATAL), dive and the structure test pass, and only when its folder (`docker/ci-cpp/` or `docker/ci-cpp-opencv/`) changed since the last tag that published it.
