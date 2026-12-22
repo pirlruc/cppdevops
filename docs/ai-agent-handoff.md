@@ -6,7 +6,7 @@
 |-------|-------|
 | **Folder** | cppdevops |
 | **Remote** | <https://github.com/pirlruc/cppdevops> |
-| **Branch** | `main`. Published tip is **v6.11.1** after this release. Guardrails 1.23.0, scaffold 1.23.0, commondevops v6.29.0 (`a67a2a7`). Every containerdevops pin is 6.24.1 (`451d04d`). `ci-cpp-image.yml` calls `container-image-pipeline` once per image name. v6.11.1 wrote back the 6.11.0 digests and turned on `verify_signature` on every rescan (CPPD-WAVE6-001-T3 closes after one green dispatch of `cppdevops-security.yml`). Hub updates `ci-cpp` and `ci-cpp-opencv` only. |
+| **Branch** | `main`. Published tip is **v6.11.1** after this release. Guardrails 1.23.0, scaffold 1.23.0, commondevops v6.30.0 (`08a55ed`). Every containerdevops pin is 6.25.0 (`268d431`). `ci-cpp-image.yml` calls `container-image-pipeline` once per image name. v6.11.1 wrote back the 6.11.0 digests and turned on `verify_signature` on every rescan (CPPD-WAVE6-001-T3 closes after one green dispatch of `cppdevops-security.yml`). Hub updates `ci-cpp` and `ci-cpp-opencv` only. |
 | **Role** | Reusable GitHub Actions workflows + C++ library bootstrap templates/scripts + `ci-cpp` image |
 | **Type** | CI infrastructure (not a C++ library) |
 
@@ -43,8 +43,8 @@ Contract reference: [`docs/workflows.md`](workflows.md).
 |----------------------|-----|
 | `docs/guardrails` | tag **1.23.0** → `dbf920f7bdf22f763221895a05be995aa1bb6bc5` |
 | `.github/scaffold` | tag **1.23.0** → `6147210a9d803e4d94833f325843cd50dc27fa9b` |
-| commondevops `uses:` and `scripts_ref` | **v6.29.0** `a67a2a71f9af7da3cea06e3ed1aed2aa25925a44`, one pin everywhere (CI-034) |
-| containerdevops `uses:` | **6.24.1** `451d04db5207cde496fc0f8737f934a21fc9e5d5` (image pipeline, hub description, devcontainer) |
+| commondevops `uses:` and `scripts_ref` | **v6.30.0** `08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd`, one pin everywhere (CI-034) |
+| containerdevops `uses:` | **6.25.0** `268d4310b59a3fb7ddfac770881d331c748767c3` (image pipeline, hub description, devcontainer, registry sweep) |
 | Published images | The digests are in the "Image digests" sections of the newest GitHub Release. The scheduled rescans read them from there. Reusable defaults pin the 6.12.0 `linux/amd64` manifest (`4cc3336e…`), the first ci-cpp with abidiff. `cpp-security` and `cpp-infra` pin the ci-lint and ci-supply-chain digests that commondevops v6.29.0 uses |
 
 ## Delivery status
@@ -62,7 +62,8 @@ Contract reference: [`docs/workflows.md`](workflows.md).
 | CPPD-WF-003 | Done — digest docs, fail-closed memcheck (CI-035), security digest pin (`2.1.0`) |
 | CPPD-PIN-001 | Done (this wave) |
 | CPPD-WAVE6-001 | Done (v6.11.1: signed rescans) |
-| CPPD-TOOLS-001 | T1-T7 done (v6.12.0, v6.13.0: TSan, include-cleaner, property tests, abidiff image and `abi_check`). T8 (Benchmark) waits for the profile key in guardrails. T9 open |
+| CPPD-TOOLS-001 | T1-T7 done (v6.12.0, v6.13.0: TSan, include-cleaner, property tests, abidiff image and `abi_check`). T8 (Benchmark) waits for the profile key in guardrails. T9 done (`scripts/lint-units.sh`) |
+| CPPD-IMGGUARD-001 | Done: `image-guard` (commondevops `common-image-guard`) holds a Dependabot change to `docker/` in `required` |
 | Deviations remaining | None. `docs/guardrail-deviations.yml` is empty. |
 
 ## Mobile toolchain pins (`CPP-BUILD-012`)
@@ -110,6 +111,8 @@ python3 .github/scaffold/scripts/issues-sync.py \
 - Coverage counts `include|src` and `modules/*/include|src`. If the image has gcovr but no `llvm-cov` or `gcov`, and the job is root, `check-coverage.sh` installs `llvm-18`.
 - `cpp-codeql` `vcpkg_max_concurrency` is empty by default. heimdallcv sets `1` because a traced Ceres build on `ubuntu-24.04` exited 137.
 - `cpp-release.yml` grants `attestations: write` because `common-release.yml` requests it. `cpp-infra.yml` and `cpp-security.yml` forward `secrets.checkout_token` into commondevops.
+- cppcheck and clang-tidy read one list from `scripts/lint-units.sh list` (`include/` and `src/`). clang-tidy reports on a `.tpp` only through the header that includes it, and only when `HeaderFilterRegex` matches the `.tpp` path. `lint-units.sh check-templates` reads the regex with `clang-tidy --dump-config` and fails CPP-LINT-005 otherwise. Callers whose regex ends in `\.hpp$` fail from v6.15.0 (stricter).
+- `cppdevops-security.yml` `registry` runs the containerdevops sweep on ci-cpp and ci-cpp-opencv in list mode. It needs `packages: write` even to list. Never pass `delete: true` without approval.
 - `cpp-devcontainer` pins containerdevops `0be6d42`. That revision downloads the public script archive for a Dependabot pull request. The older pin skipped the checkout and hadolint never started.
 
 - **Wave 3 GitHub status drift:** MOBILE-MECH-001, AIREV-MECH-001, and
@@ -155,7 +158,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
 
 ## Suggested next work
 
-1. CPPD-TOOLS-001-T9: run cppcheck and clang-tidy on the same translation units. T8 (Benchmark) starts when the guardrails profile has the delta key.
+1. Refresh the bases (Dependabot #245 and the ci-cpp-opencv ubuntu digest from 2026-12-14) and publish before 2027-01-13, so the 2027-01-20 scheduled rebuild passes the DOCKER-BUILD-006 age gate. T8 (Benchmark) starts when the guardrails profile has the delta key.
 2. The first caller that turns on `abi_check` is the first real run of the baseline worktree, the two builds and the report upload. Self-CI has no tagged library. Watch that run.
 3. CPPD-REQUIRED-001-T2 (caller harness case file) needs containerdevops read access to the private ci-cpp and ci-cpp-opencv packages.
 4. Callers move to 6.14.0 (CPPDEVOPS-001 is filed in each of the nine libraries) to get `run_tsan`, `include_cleaner`, `property_test_label` and `abi_check`. Each is off by default. `scripts_ref` must be a full SHA or a `vX.Y.Z` tag.
@@ -192,6 +195,7 @@ gitconfig under `RUNNER_TEMP`.
 
 ## Recent history
 
+- 2026-12-22: **v6.15.0** (`feature-wave15-tools`) gives cppcheck and clang-tidy one unit list and fails a `.tpp` that `HeaderFilterRegex` misses (CPPD-TOOLS-001-T9, stricter), adds the image guard (CPPD-IMGGUARD-001) and the registry sweep in list mode, and pins commondevops v6.30.0 and containerdevops 6.25.0. No image publish.
 - 2026-12-22: **v6.14.0** checks `scripts_ref` before the scripts checkout and accepts only a full SHA or a release tag (CI-034, CPPD-REFGUARD-001). cpp-fuzz passes step outcomes through `env:` (CI-037). No image publish.
 - 2026-12-22: **v6.13.0** adds `abi_check`, `abi_baseline_ref` and `abi_library` to cpp-quality (`scripts/run-abidiff.sh`, strict CPP-API-011: any ABI change is a finding) and pins the 6.12.0 digest everywhere. No image publish.
 - 2026-12-22: **v6.12.0** adds `run_tsan` (cpp-dynamic), `include_cleaner` (cpp-quality) and `property_test_label` (cpp-tests), each with a fixture pair in the self-CI `fixtures` job, and publishes ci-cpp 6.12.0 with abidiff only (no python3-git). cosign verified.
@@ -292,6 +296,8 @@ gitconfig under `RUNNER_TEMP`.
 - 2026-11-03: Image consolidation on `feature-image-consolidation`. vcpkg folds into Debian and Alpine `ci-cpp`. `ci-cpp-opencv` gains a uv venv and llvm-cov. `ci-cpp-ubuntu` and `ci-cpp-vcpkg` directories are removed. Do not merge PRs #174 or #169. Do not `workflow_dispatch` with `publish: true`. Publish happens from the 6.4.0 release event. v6.4.1 is the later digest write-back and must not republish.
 
 - 2026-11-03: v6.4.0 published the folded images. v6.4.1 records the linux/amd64 manifests and does not republish. Debian `sha256:3f477649…`, Alpine `sha256:817f7935…`, OpenCV `sha256:5c603b88…`.
+
+*Last updated: 2026-12-22 — v6.15.0: one lint unit list, `.tpp` header-filter check, image guard, registry sweep (list mode), commondevops v6.30.0 and containerdevops 6.25.0.*
 
 *Last updated: 2026-12-22 — `ci-cpp-image.yml` moved to the containerdevops image pipeline (6.24.1). A release publishes an image only when its folder changed since the last tag that published it. ci-cpp-opencv pins dpkg, login and passwd above the Ubuntu base.*
 
