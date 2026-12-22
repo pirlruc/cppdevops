@@ -29,15 +29,15 @@ jobs:
       scripts_ref: a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
       rescans: |
         [
-          {"release_image":"ghcr.io/pirlruc/ci-cpp","pkg_types":"library","ignorefile":"docker/ci-cpp/.trivyignore.yaml","results_artifact":"published-ci-cpp-scan","sarif_category":"trivy-image-ci-cpp","blocking":true},
-          {"release_image":"ghcr.io/pirlruc/ci-cpp","tag_suffix":"-alpine","pkg_types":"library","ignorefile":"docker/ci-cpp/.trivyignore.yaml","results_artifact":"published-ci-cpp-alpine-scan","sarif_category":"trivy-image-ci-cpp-alpine","blocking":true},
-          {"release_image":"ghcr.io/pirlruc/ci-cpp-opencv","pkg_types":"library","ignorefile":"docker/ci-cpp-opencv/.trivyignore.yaml","results_artifact":"published-ci-cpp-opencv-scan","sarif_category":"trivy-image-ci-cpp-opencv","blocking":true}
+          {"release_image":"ghcr.io/pirlruc/ci-cpp","pkg_types":"library","ignorefile":"docker/ci-cpp/.trivyignore.yaml","results_artifact":"published-ci-cpp-scan","sarif_category":"trivy-image-ci-cpp","blocking":true,"verify_signature":true},
+          {"release_image":"ghcr.io/pirlruc/ci-cpp","tag_suffix":"-alpine","pkg_types":"library","ignorefile":"docker/ci-cpp/.trivyignore.yaml","results_artifact":"published-ci-cpp-alpine-scan","sarif_category":"trivy-image-ci-cpp-alpine","blocking":true,"verify_signature":true},
+          {"release_image":"ghcr.io/pirlruc/ci-cpp-opencv","pkg_types":"library","ignorefile":"docker/ci-cpp-opencv/.trivyignore.yaml","results_artifact":"published-ci-cpp-opencv-scan","sarif_category":"trivy-image-ci-cpp-opencv","blocking":true,"verify_signature":true}
         ]
       posture_rescans: |
         [
-          {"release_image":"ghcr.io/pirlruc/ci-cpp","pkg_types":"os,library","ignorefile":"none","results_artifact":"published-posture-ci-cpp","sarif_category":"trivy-posture-ci-cpp"},
-          {"release_image":"ghcr.io/pirlruc/ci-cpp","tag_suffix":"-alpine","pkg_types":"os,library","ignorefile":"none","results_artifact":"published-posture-ci-cpp-alpine","sarif_category":"trivy-posture-ci-cpp-alpine"},
-          {"release_image":"ghcr.io/pirlruc/ci-cpp-opencv","pkg_types":"os,library","ignorefile":"none","results_artifact":"published-posture-ci-cpp-opencv","sarif_category":"trivy-posture-ci-cpp-opencv"}
+          {"release_image":"ghcr.io/pirlruc/ci-cpp","pkg_types":"os,library","ignorefile":"none","results_artifact":"published-posture-ci-cpp","sarif_category":"trivy-posture-ci-cpp","verify_signature":true},
+          {"release_image":"ghcr.io/pirlruc/ci-cpp","tag_suffix":"-alpine","pkg_types":"os,library","ignorefile":"none","results_artifact":"published-posture-ci-cpp-alpine","sarif_category":"trivy-posture-ci-cpp-alpine","verify_signature":true},
+          {"release_image":"ghcr.io/pirlruc/ci-cpp-opencv","pkg_types":"os,library","ignorefile":"none","results_artifact":"published-posture-ci-cpp-opencv","sarif_category":"trivy-posture-ci-cpp-opencv","verify_signature":true}
         ]
     secrets:
       repo_token: ${{ secrets.SCORECARD_TOKEN }}
