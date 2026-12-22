@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The template header-filter check of v6.15.0 cites CPP-LINT-002 (header-aware analysis through translation units). It cited CPP-LINT-005, which is the include-cleaner rule.
+
 ### Changed (stricter)
 
 - `cpp-quality.yml`: clang-format, cpplint, clang-tidy, cppcheck and lizard read the folders of `scripts/lint-units.sh`, which are `include/`, `src/`, and `include/` and `src/` of each `modules/*/`. Before, they read only `include/` and `src/` and did not follow the links of a modular library's `include/`, so a library with its sources under `modules/` had none of them checked and the steps exited 0. A library with no C++ source now fails (CI-035). Metrix++ uses the same folders when `.metrixpp.yml` names no paths, and fails when none of its paths exists (CPPD-MODLINT-001).

@@ -1,5 +1,5 @@
 # The org template checks. The header filter lets the template body through, include/fx/twice.tpp
-# (CPP-LINT-005, CPPD-TOOLS-001-T9).
+# (CPP-LINT-002, CPPD-TOOLS-001-T9).
 Checks: >
   modernize-*,
   portability-*,

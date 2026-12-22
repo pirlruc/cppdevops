@@ -266,7 +266,7 @@ jobs:
           # The same files as cppcheck, modules/* included (CPPD-MODLINT-001).
           # An empty list fails (CI-035). A *.tpp is checked through the header
           # that includes it, so .clang-tidy must let its path through
-          # (CPP-LINT-005, CPPD-TOOLS-001-T9).
+          # (CPP-LINT-002, CPPD-TOOLS-001-T9).
           units="${GITHUB_WORKSPACE}/_cppdevops/scripts/lint-units.sh"
           list="$(bash "${units}" list)"
           mapfile -t ALL <<<"${list}"

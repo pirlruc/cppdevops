@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The folders and files that the static checks of cpp-quality.yml read, so
-# that every tool sees the same ones (CPP-LINT-005, CPPD-TOOLS-001-T9).
+# that every tool sees the same ones (CPP-LINT-002, CPPD-TOOLS-001-T9).
 #
 # Usage, in the project root:
 #   bash lint-units.sh dirs             the source folders, one per line
@@ -81,7 +81,7 @@ check_templates() {
 		# empty, which fails below.
 		regex="$(clang-tidy --dump-config "${tpp}" 2>/dev/null | header_filter)"
 		if [[ -z "${regex}" ]] || ! grep -Eq -- "${regex}" <<<"${PWD}/${tpp}"; then
-			echo "::error file=${tpp}::CPP-LINT-005: clang-tidy checks ${tpp} only through the header that includes it, and HeaderFilterRegex '${regex}' does not match it. Add tpp to the regex in .clang-tidy, for example '\\.(hpp|tpp)\$'."
+			echo "::error file=${tpp}::CPP-LINT-002: clang-tidy checks ${tpp} only through the header that includes it, and HeaderFilterRegex '${regex}' does not match it. Add tpp to the regex in .clang-tidy, for example '\\.(hpp|tpp)\$'."
 			status=1
 		fi
 	done < <(find_named -name '*.tpp')

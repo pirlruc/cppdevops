@@ -143,7 +143,7 @@ case_include_cleaner() {
 	verdict "not used directly [misc-include-cleaner"
 }
 
-# CPP-LINT-005: clang-tidy reports on a *.tpp only through the header that
+# CPP-LINT-002: clang-tidy reports on a *.tpp only through the header that
 # includes it, so the header filter of .clang-tidy must match its path.
 case_lint_units() {
 	cd "/work/fixtures/lint-units/$1"

@@ -1769,9 +1769,9 @@ milestones:
           verification:
             - Both tools list the same files; the changelog names it as stricter
           guardrail_refs:
-            - CPP-LINT-005
+            - CPP-LINT-002
     - id: CPPD-REQUIRED-001
-      status: open
+      status: done
       title: Block a merge on every failed job and test the workflows from another repository
       decision: In the context of reusable workflows that other repositories pin, facing required checks that
         cover only some jobs and tests from inside only, we decided to add the shared required job and the
@@ -1801,13 +1801,13 @@ milestones:
         verification:
         - check_workflow_jobs passes
       - id: CPPD-REQUIRED-001-T2
-        status: open
+        status: done
         title: Add the case file for the caller harness
         instructions:
           files:
           - fixtures/harness/cases.yml
         verification:
-        - caller_harness.py push of commondevops v6.29.0 ends with a green verdict
+        - caller_harness.py push of commondevops v6.30.0 from pirlruc/containerdevops ends with a green verdict, and each fail case fails on its own finding (run 51081817604)
     - id: CPPD-GATEFIX-001
       status: done
       title: Make the self-CI and reusable workflows check what they claim
@@ -2170,7 +2170,7 @@ milestones:
       - clang-format, cpplint, clang-tidy, cppcheck and lizard read them, and Metrix++ uses them when .metrixpp.yml names no paths
       - The lint-modules fixture pair passes, and fails with the old lint-units.sh
       guardrail_refs:
-      - CPP-LINT-005
+      - CPP-LINT-002
       - CI-035
       tasks:
       - id: CPPD-MODLINT-001-T1
@@ -2194,7 +2194,7 @@ milestones:
         configure with tests off that writes no translation unit, so that
         clang-tidy is skipped and no header is checked, we decided to give
         clang-tidy a generated translation unit per public header, to achieve
-        CPP-LINT-005 on every library, accepting one more compile per header.
+        CPP-LINT-002 on every library, accepting one more compile per header.
       overview:
         problem: >-
           The clang-tidy step exits 0 with "header-only: no compile_commands;
@@ -2212,7 +2212,7 @@ milestones:
       - The step never exits 0 without running clang-tidy on at least one unit
       - A configure failure fails the step
       guardrail_refs:
-      - CPP-LINT-005
+      - CPP-LINT-002
       - CI-035
       tasks:
       - id: CPPD-HDRTIDY-001-T1
