@@ -44,7 +44,7 @@ jobs:
       contents: read
       packages: read
       security-events: write
-    uses: pirlruc/containerdevops/.github/workflows/container-lint.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
+    uses: pirlruc/containerdevops/.github/workflows/container-lint.yml@b556d6490dd6470d3488b973c91545d43427a2ce # 6.16.0
     with:
       dockerfile: docker/ci-cpp/Dockerfile
       working_directory: .
@@ -64,7 +64,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: pirlruc/containerdevops/.github/workflows/container-build.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
+    uses: pirlruc/containerdevops/.github/workflows/container-build.yml@b556d6490dd6470d3488b973c91545d43427a2ce # 6.16.0
     with:
       context: docker/ci-cpp
       dockerfile: docker/ci-cpp/Dockerfile
@@ -99,7 +99,7 @@ jobs:
       contents: read
       security-events: write
       packages: read
-    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
+    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@b556d6490dd6470d3488b973c91545d43427a2ce # 6.16.0
     with:
       image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
       results_artifact: container-scan-results-ci-cpp
@@ -121,7 +121,7 @@ jobs:
       contents: read
       security-events: write
       packages: read
-    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
+    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@b556d6490dd6470d3488b973c91545d43427a2ce # 6.16.0
     with:
       image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
       results_artifact: container-scan-posture-ci-cpp
@@ -144,7 +144,7 @@ jobs:
       packages: write
       id-token: write
       attestations: write
-    uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
+    uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@b556d6490dd6470d3488b973c91545d43427a2ce # 6.16.0
     with:
       context: docker/ci-cpp
       dockerfile: docker/ci-cpp/Dockerfile
@@ -185,7 +185,7 @@ jobs:
       (needs.scan.result != 'success' || needs.publish.result != 'success')
     permissions:
       packages: write
-    uses: pirlruc/containerdevops/.github/workflows/container-handoff-cleanup.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
+    uses: pirlruc/containerdevops/.github/workflows/container-handoff-cleanup.yml@b556d6490dd6470d3488b973c91545d43427a2ce # 6.16.0
     with:
       package: ${{ needs.build.outputs.handoff_package }}
       tag: ${{ needs.build.outputs.handoff_tag }}
@@ -199,7 +199,7 @@ jobs:
       contents: read
       packages: read
       security-events: write
-    uses: pirlruc/containerdevops/.github/workflows/container-lint.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
+    uses: pirlruc/containerdevops/.github/workflows/container-lint.yml@b556d6490dd6470d3488b973c91545d43427a2ce # 6.16.0
     with:
       dockerfile: docker/ci-cpp/Dockerfile.alpine
       working_directory: .
@@ -219,7 +219,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: pirlruc/containerdevops/.github/workflows/container-build.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
+    uses: pirlruc/containerdevops/.github/workflows/container-build.yml@b556d6490dd6470d3488b973c91545d43427a2ce # 6.16.0
     with:
       context: docker/ci-cpp
       dockerfile: docker/ci-cpp/Dockerfile.alpine
@@ -252,7 +252,7 @@ jobs:
       contents: read
       security-events: write
       packages: read
-    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
+    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@b556d6490dd6470d3488b973c91545d43427a2ce # 6.16.0
     with:
       image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
       results_artifact: container-scan-results-ci-cpp-alpine
@@ -274,7 +274,7 @@ jobs:
       contents: read
       security-events: write
       packages: read
-    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
+    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@b556d6490dd6470d3488b973c91545d43427a2ce # 6.16.0
     with:
       image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
       results_artifact: container-scan-posture-ci-cpp-alpine
@@ -297,7 +297,7 @@ jobs:
       packages: write
       id-token: write
       attestations: write
-    uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
+    uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@b556d6490dd6470d3488b973c91545d43427a2ce # 6.16.0
     with:
       context: docker/ci-cpp
       dockerfile: docker/ci-cpp/Dockerfile.alpine
@@ -333,7 +333,7 @@ jobs:
       contents: read
       packages: read
       security-events: write
-    uses: pirlruc/containerdevops/.github/workflows/container-lint.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
+    uses: pirlruc/containerdevops/.github/workflows/container-lint.yml@b556d6490dd6470d3488b973c91545d43427a2ce # 6.16.0
     with:
       dockerfile: docker/ci-cpp-opencv/Dockerfile
       working_directory: .
@@ -353,7 +353,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: pirlruc/containerdevops/.github/workflows/container-build.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
+    uses: pirlruc/containerdevops/.github/workflows/container-build.yml@b556d6490dd6470d3488b973c91545d43427a2ce # 6.16.0
     with:
       context: docker/ci-cpp-opencv
       dockerfile: docker/ci-cpp-opencv/Dockerfile
@@ -384,7 +384,7 @@ jobs:
       contents: read
       security-events: write
       packages: read
-    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
+    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@b556d6490dd6470d3488b973c91545d43427a2ce # 6.16.0
     with:
       image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build-opencv.outputs.handoff_package, needs.build-opencv.outputs.digest) }}
       results_artifact: container-scan-results-ci-cpp-opencv
@@ -406,7 +406,7 @@ jobs:
       contents: read
       security-events: write
       packages: read
-    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
+    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@b556d6490dd6470d3488b973c91545d43427a2ce # 6.16.0
     with:
       image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build-opencv.outputs.handoff_package, needs.build-opencv.outputs.digest) }}
       results_artifact: container-scan-posture-ci-cpp-opencv
@@ -429,7 +429,7 @@ jobs:
       packages: write
       id-token: write
       attestations: write
-    uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
+    uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@b556d6490dd6470d3488b973c91545d43427a2ce # 6.16.0
     with:
       context: docker/ci-cpp-opencv
       dockerfile: docker/ci-cpp-opencv/Dockerfile

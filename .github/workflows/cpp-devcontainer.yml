@@ -62,7 +62,7 @@ jobs:
   devcontainer:
     permissions:
       contents: read
-    uses: pirlruc/containerdevops/.github/workflows/container-devcontainer.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
+    uses: pirlruc/containerdevops/.github/workflows/container-devcontainer.yml@b556d6490dd6470d3488b973c91545d43427a2ce # 6.16.0
     with:
       runs_on: ${{ inputs.runs_on }}
       dockerfile: ${{ inputs.dockerfile }}
