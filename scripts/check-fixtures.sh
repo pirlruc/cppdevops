@@ -177,7 +177,8 @@ abi_install() {
 	step cmake --install "${src}/build-abi" --prefix "${src}/build-abi/prefix"
 }
 
-# CPP-API-011: abidiff of the base install against the case install.
+# CPP-API-011: scripts/run-abidiff.sh on the base install and the case
+# install. No --library, so the single-library glob is exercised too.
 case_abi() {
 	mkdir -p "/work/fixtures/abi/build-check"
 	LOG="/work/fixtures/abi/build-check/$1.log"
@@ -186,21 +187,13 @@ case_abi() {
 	abi_install "$1"
 	old=/work/fixtures/abi/base/build-abi/prefix
 	new="/work/fixtures/abi/$1/build-abi/prefix"
-	measure abidiff --no-added-syms --drop-private-types --fail-no-debug-info \
-		--headers-dir1 "${old}/include" --headers-dir2 "${new}/include" \
-		"${old}/lib/libfxabi.so" "${new}/lib/libfxabi.so"
-	# abidiff exit bits: 1 error, 2 usage, 4 ABI change, 8 incompatible.
-	if [ "${MEASURED}" -eq 0 ]; then
-		result "abidiff exit 0"
-		exit 0
+	measure sh /work/scripts/run-abidiff.sh --old "${old}" --new "${new}"
+	if [ "${MEASURED}" -eq 2 ]; then
+		tail -n 40 "${LOG}"
+		result "run-abidiff exit 2: tool or input error"
+		exit 2
 	fi
-	if [ $((MEASURED & 3)) -eq 0 ] && [ $((MEASURED & 4)) -ne 0 ]; then
-		result "abidiff exit ${MEASURED}, ABI change reported"
-		exit 1
-	fi
-	tail -n 40 "${LOG}"
-	result "abidiff exit ${MEASURED}: tool or usage error"
-	exit 2
+	verdict "abi-result: ABI break"
 }
 
 in_container() {

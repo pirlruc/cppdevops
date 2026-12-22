@@ -1732,7 +1732,7 @@ milestones:
           guardrail_refs:
             - CI-062
         - id: CPPD-TOOLS-001-T7
-          status: open
+          status: done
           title: Add the abidiff job with the previous tag as the baseline
           instructions:
             files:

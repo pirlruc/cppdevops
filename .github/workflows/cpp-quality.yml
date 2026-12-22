@@ -61,6 +61,24 @@ on:
         required: false
         type: boolean
         default: false
+      abi_check:
+        description: >-
+          Compare the ABI of the shared library with the previous release
+          tag using abidiff (CPP-API-011). Any ABI change fails. Fetches the
+          full history. Leave off until the first release is tagged.
+        required: false
+        type: boolean
+        default: false
+      abi_baseline_ref:
+        description: Tag or commit to compare with. Empty uses the tag before HEAD.
+        required: false
+        type: string
+        default: ""
+      abi_library:
+        description: Library file name under lib/, for example libfoo.so. Empty requires exactly one lib/lib*.so.
+        required: false
+        type: string
+        default: ""
       container_username:
         description: >-
           Registry username for container_token. Empty uses github.actor.
@@ -102,7 +120,7 @@ jobs:
         username: ${{ inputs.container_username || github.actor }}
         password: ${{ secrets.container_token || secrets.GITHUB_TOKEN }}
       options: --user root
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: read
       packages: read
@@ -117,6 +135,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # A string: the number 0 is falsy in an expression.
+          fetch-depth: ${{ inputs.abi_check && '0' || '1' }}
+          fetch-tags: ${{ inputs.abi_check }}
 
       - name: Checkout cppdevops scripts
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -297,6 +318,126 @@ jobs:
         run: |
           bash _cppdevops/scripts/run-metrixpp.sh "${LIBRARY_PATH}"
 
+      - name: Require abidiff and resolve the ABI baseline (CI-035)
+        id: abi_base
+        if: inputs.abi_check
+        working-directory: ${{ github.workspace }}
+        env:
+          BASELINE_REF: ${{ inputs.abi_baseline_ref }}
+        run: |
+          set -euo pipefail
+          for tool in abidiff readelf; do
+            if ! command -v "${tool}" >/dev/null 2>&1; then
+              echo "::error::${tool} is not in this image; abi_check needs ci-cpp 6.12.0 or later (CI-035)." >&2
+              exit 1
+            fi
+          done
+          git config --global --add safe.directory "${GITHUB_WORKSPACE}"
+          if [[ "$(git rev-parse --is-shallow-repository)" == "true" ]]; then
+            echo "::error::The checkout is shallow; the ABI baseline needs the full history (CI-035)." >&2
+            exit 1
+          fi
+          ref="${BASELINE_REF}"
+          if [[ -z "${ref}" ]]; then
+            if ! ref="$(git describe --tags --abbrev=0 'HEAD^' 2>/dev/null)"; then
+              echo "::error::No previous tag to compare with. Leave abi_check off until the first release is tagged, or pass abi_baseline_ref." >&2
+              exit 1
+            fi
+          fi
+          if ! sha="$(git rev-parse --verify "${ref}^{commit}")"; then
+            echo "::error::abi_baseline_ref ${ref} does not name a commit (CI-035)." >&2
+            exit 1
+          fi
+          name="$(printf '%s' "${ref}" | tr -c 'A-Za-z0-9._-' '-')"
+          {
+            echo "ref=${ref}"
+            echo "sha=${sha}"
+            echo "artifact=abidiff-report-${name}"
+          } >>"${GITHUB_OUTPUT}"
+
+      - name: Build the ABI baseline and candidate
+        if: inputs.abi_check
+        timeout-minutes: 30
+        working-directory: ${{ github.workspace }}
+        env:
+          SHA: ${{ steps.abi_base.outputs.sha }}
+          LIBRARY_PATH: ${{ inputs.library_path }}
+          TESTS_OPTION: ${{ inputs.tests_option }}
+        run: |
+          set -euo pipefail
+          abi="${RUNNER_TEMP}/abi"
+          git worktree add --detach "${abi}/old-src" "${SHA}"
+          if [[ ! -f "${abi}/old-src/${LIBRARY_PATH}/CMakeLists.txt" ]]; then
+            echo "::error::${LIBRARY_PATH} has no CMakeLists.txt at the baseline ${SHA} (CI-035)." >&2
+            exit 1
+          fi
+          flags=(-G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Debug
+            -DBUILD_SHARED_LIBS=ON -DPIRLRUC_WITH_TESTS=OFF
+            -DCMAKE_INSTALL_LIBDIR=lib "-DCMAKE_CXX_FLAGS=-stdlib=libc++ -g -O0")
+          if [[ -n "${TESTS_OPTION}" ]]; then
+            flags+=("-D${TESTS_OPTION}=OFF")
+          fi
+          if [[ -n "${VCPKG_TRIPLET}" ]]; then
+            flags+=("-DVCPKG_TARGET_TRIPLET=${VCPKG_TRIPLET}")
+          fi
+          build_one() {
+            src="$1"
+            dir="$2"
+            sh "${GITHUB_WORKSPACE}/_cppdevops/scripts/cmake-ci.sh" -S "${src}" -B "${dir}/build" "${flags[@]}"
+            cmake --build "${dir}/build" -j
+            cmake --install "${dir}/build" --prefix "${dir}/prefix"
+          }
+          build_one "${abi}/old-src/${LIBRARY_PATH}" "${abi}/old"
+          build_one "${GITHUB_WORKSPACE}/${LIBRARY_PATH}" "${abi}/new"
+
+      - name: abidiff (CPP-API-011)
+        id: abi
+        if: inputs.abi_check
+        working-directory: ${{ github.workspace }}
+        env:
+          BASE_REF: ${{ steps.abi_base.outputs.ref }}
+          BASE_SHA: ${{ steps.abi_base.outputs.sha }}
+          ABI_LIBRARY: ${{ inputs.abi_library }}
+        run: |
+          set -uo pipefail
+          abi="${RUNNER_TEMP}/abi"
+          args=(--old "${abi}/old/prefix" --new "${abi}/new/prefix" --report "${abi}/report.txt")
+          if [[ -n "${ABI_LIBRARY}" ]]; then
+            args+=(--library "${ABI_LIBRARY}")
+          fi
+          rc=0
+          sh "${GITHUB_WORKSPACE}/_cppdevops/scripts/run-abidiff.sh" "${args[@]}" || rc=$?
+          case "${rc}" in
+            0) outcome=success ;;
+            1) outcome=failure ;;
+            *) outcome=error ;;
+          esac
+          {
+            echo "### ABI check (CPP-API-011)"
+            echo
+            echo "- Baseline: \`${BASE_REF}\` (${BASE_SHA})"
+            echo "- Library: \`${ABI_LIBRARY:-lib/lib*.so}\`"
+            grep -E '^(old|new) SONAME:' "${abi}/report.txt" 2>/dev/null | sed 's/^/- /' || true
+            echo "- Verdict: ${outcome}"
+            echo
+            echo '```'
+            head -n 60 "${abi}/report.txt" 2>/dev/null || true
+            echo '```'
+          } >>"${GITHUB_STEP_SUMMARY}"
+          if [[ "${outcome}" == "error" ]]; then
+            exit 1
+          fi
+          echo "outcome=${outcome}" >>"${GITHUB_OUTPUT}"
+
+      - name: Upload the ABI report
+        if: always() && inputs.abi_check
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.abi_base.outputs.artifact }}
+          path: ${{ runner.temp }}/abi/report.txt
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Gate — quality
         if: always()
         working-directory: ${{ github.workspace }}
@@ -309,6 +450,7 @@ jobs:
           CPPCHECK: ${{ steps.cppcheck.outcome }}
           LIZARD: ${{ steps.lizard.outcome }}
           METRIX: ${{ steps.metrix.outcome }}
+          ABI: ${{ steps.abi.outputs.outcome || 'skipped' }}
         run: |
           set -euo pipefail
           bash _cppdevops/scripts/gate-aggregate.sh \
@@ -318,4 +460,5 @@ jobs:
             clang_tidy="${TIDY}" \
             cppcheck="${CPPCHECK}" \
             lizard="${LIZARD}" \
-            metrix="${METRIX}"
+            metrix="${METRIX}" \
+            abi="${ABI}"

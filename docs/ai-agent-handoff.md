@@ -87,6 +87,8 @@ python3 .github/scaffold/scripts/issues-sync.py \
 ## Known pitfalls
 
 - Fixture pairs: `CPPDEVOPS_FIXTURE_IMAGE=<local ci-cpp build> sh scripts/check-ci-local.sh`, or `sh scripts/check-fixtures.sh --image IMAGE [tool...]`. The script never pulls. A fail case passes only when its check fails with that tool's finding.
+- `actions/checkout` `fetch-depth: 0` written as a number is falsy in an expression and falls through to `1`. Use the string `'0'`, as `cpp-quality.yml` does for `abi_check`.
+- `git` in a container step refuses the checkout owned by another uid. Run `git config --global --add safe.directory "$GITHUB_WORKSPACE"` first.
 - Docker Desktop on this host does not mount paths under `/tmp`. Run container checks from a checkout under `$HOME`.
 - vcpkg in ci-cpp comes from a tarball with no `.git`, so a `vcpkg.json` with `builtin-baseline` fails at configure (`not a git repository`). The image digest pins the ports tree.
 - `vcpkg.cmake` ignores `VCPKG_DEFAULT_TRIPLET`. A manifest build needs `PreLoad.cmake` (or `-DVCPKG_TARGET_TRIPLET`) set to `x64-linux-libcxx`, or it links libstdc++ objects against libc++.

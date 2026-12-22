@@ -7,6 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- `cpp-quality.yml` accepts `abi_check` (default `false`), `abi_baseline_ref` and `abi_library`. The job builds the previous release tag and the checkout as shared libraries and fails on any ABI change reported by abidiff (CPP-API-011, CI-035). `scripts/run-abidiff.sh` runs the comparison.
 - Self-CI and local CI run the `abi` fixture pair: abidiff of a base install against an added function passes, and against a changed struct layout fails (CPP-API-011).
 
 ### Changed

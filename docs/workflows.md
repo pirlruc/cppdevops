@@ -41,6 +41,15 @@ clang-format, cpplint, clang-tidy, cppcheck, lizard, Metrix++.
 | `library_path` | required | |
 | `blocking` | `false` | |
 | `include_cleaner` | `false` | Adds `misc-include-cleaner` as an error to the clang-tidy run (CPP-LINT-005). Fails closed without the check or without `compile_commands.json` |
+| `abi_check` | `false` | Builds the previous release and the current checkout as shared libraries and compares them with abidiff (CPP-API-011). Fetches the full history |
+| `abi_baseline_ref` | `""` | Tag or commit to compare with. Empty uses the tag before `HEAD` |
+| `abi_library` | `""` | Library file name under `lib/`, for example `libfoo.so`. Empty requires exactly one `lib/lib*.so` |
+
+`abi_check` needs a library with a previous release tag, so a first release has
+no baseline: leave it off until that tag exists. Any ABI change fails the
+check, and the report lists both SONAMEs. A deliberate break is released with
+`abi_check` off, or with `abi_baseline_ref` pointing at the new baseline. Set
+`blocking: true` with it, because the check is advisory otherwise.
 
 Numeric gates (CCN, coverage) come from `scripts/cpp.profile.thresholds.yml`
 (CI-021/022). Job runs in
