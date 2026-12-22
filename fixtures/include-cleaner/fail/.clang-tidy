@@ -1,0 +1,13 @@
+# The org template checks. misc-include-cleaner is not listed here: the
+# include_cleaner workflow input adds it (CPP-LINT-005).
+Checks: >
+  modernize-*,
+  portability-*,
+  performance-*,
+  readability-*,
+  cppcoreguidelines-*,
+  -modernize-use-trailing-return-type
+
+HeaderFilterRegex: 'include/.*'
+
+WarningsAsErrors: '*'

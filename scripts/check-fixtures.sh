@@ -2,7 +2,7 @@
 # Run each fixtures/<tool> pass and fail case inside a ci-cpp image.
 #
 # Usage: sh scripts/check-fixtures.sh --image IMAGE [tool...]
-#   tool: tsan (default)
+#   tool: tsan include-cleaner (default: both)
 #
 # A pass case must exit 0. A fail case must fail for its one known
 # reason: the check exits non-zero and prints that tool's finding. A
@@ -15,7 +15,8 @@
 # Build output goes under fixtures/**/build*/, which .gitignore covers.
 set -eu
 
-ALL_TOOLS="tsan"
+ALL_TOOLS="tsan include-cleaner"
+CLANG_DOC_FLAGS="-Wdocumentation -Wdocumentation-unknown-command -Werror=documentation -Werror=documentation-unknown-command"
 
 usage() {
 	echo "usage: sh scripts/check-fixtures.sh --image IMAGE [tool...]" >&2
@@ -87,11 +88,59 @@ case_tsan() {
 	verdict "WARNING: ThreadSanitizer: data race"
 }
 
+# The blocking cpp-quality.yml steps, which both cases must pass.
+quality_gates() {
+	step find include src -type f \( -name '*.cpp' -o -name '*.hpp' -o -name '*.h' \) \
+		-exec clang-format --dry-run --Werror {} +
+	filter="-build/include_subdir,-build/namespaces,-runtime/references,-legal/copyright,-build/header_guard,-build/include_order,-build/c++17,-whitespace/comments,-whitespace/indent_namespace"
+	length=120
+	if [ -f .cpplint ]; then
+		line="$(grep -m1 '^filter=' .cpplint || true)"
+		if [ -n "${line}" ]; then
+			filter="${line#filter=},${filter}"
+		fi
+		line="$(grep -m1 '^linelength=' .cpplint || true)"
+		if [ -n "${line}" ]; then
+			length="${line#linelength=}"
+		fi
+	fi
+	step find include src -type f \( -name '*.cpp' -o -name '*.hpp' \) \
+		-exec cpplint --recursive "--linelength=${length}" "--filter=${filter}" {} +
+	step find include src -type f \( -name '*.cpp' -o -name '*.hpp' \) \
+		-exec clang-tidy -p build {} +
+	step find include src -type f \( -name '*.cpp' -o -name '*.hpp' -o -name '*.h' -o -name '*.tpp' \) \
+		-exec cppcheck --enable=warning,style,performance,portability \
+		--error-exitcode=1 --inline-suppr --std=c++20 {} +
+	ccn="$(bash /work/scripts/read-thresholds.sh max_cyclomatic_complexity)"
+	step lizard include src -l cpp -C "${ccn}" -w
+	step bash /work/scripts/run-metrixpp.sh .
+}
+
+# CPP-LINT-005: the cpp-quality.yml configure and clang-tidy run, plus
+# misc-include-cleaner on the command line.
+case_include_cleaner() {
+	cd "/work/fixtures/include-cleaner/$1"
+	fresh_build_dir build
+	step sh /work/scripts/cmake-ci.sh --preset ci-linux \
+		-DPIRLRUC_WITH_TESTS=OFF \
+		-DFX_BUILD_TESTS=OFF \
+		-DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+		"-DCMAKE_CXX_FLAGS=-stdlib=libc++ ${CLANG_DOC_FLAGS}"
+	step cmake --build build -j
+	quality_gates
+	measure find include src -type f \( -name '*.cpp' -o -name '*.hpp' \) \
+		-exec clang-tidy -p build \
+		--checks=misc-include-cleaner \
+		--warnings-as-errors=misc-include-cleaner {} +
+	verdict "not used directly [misc-include-cleaner"
+}
+
 in_container() {
 	tool="$1"
 	kase="$2"
 	case "${tool}" in
 	tsan) case_tsan "${kase}" ;;
+	include-cleaner) case_include_cleaner "${kase}" ;;
 	*)
 		result "unknown tool ${tool}"
 		exit 2
@@ -118,7 +167,7 @@ while [ $# -gt 0 ]; do
 		shift 2
 		;;
 	-h | --help) usage ;;
-	tsan)
+	tsan | include-cleaner)
 		tools="${tools} $1"
 		shift
 		;;

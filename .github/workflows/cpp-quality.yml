@@ -53,6 +53,14 @@ on:
         type: string
         default: ""
 
+      include_cleaner:
+        description: >-
+          Add clang-tidy misc-include-cleaner, as errors, to the existing
+          clang-tidy run (CPP-LINT-005). Off by default. Fails closed when
+          clang-tidy lacks the check or there is no compile_commands.json.
+        required: false
+        type: boolean
+        default: false
       container_username:
         description: >-
           Registry username for container_token. Empty uses github.actor.
@@ -197,9 +205,24 @@ jobs:
             sh "${GITHUB_WORKSPACE}/_cppdevops/scripts/cmake-ci.sh" -B build -DPIRLRUC_WITH_TESTS=OFF ${extra} -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_CXX_FLAGS='-stdlib=libc++ -Wdocumentation -Wdocumentation-unknown-command -Werror=documentation -Werror=documentation-unknown-command'
           cmake --build build -j
 
+      - name: Require include-cleaner support (fail closed, CI-035)
+        if: inputs.include_cleaner
+        run: |
+          checks="$(clang-tidy --checks='-*,misc-include-cleaner' --list-checks)"
+          if [[ "${checks}" != *misc-include-cleaner* ]]; then
+            echo "::error::clang-tidy in this image lacks misc-include-cleaner (CPP-LINT-005, CI-035)." >&2
+            exit 1
+          fi
+          if [[ ! -f build/compile_commands.json ]]; then
+            echo "::error::include_cleaner needs build/compile_commands.json; the configure step did not write it (CI-035)." >&2
+            exit 1
+          fi
+
       - name: clang-tidy
         id: clang_tidy
         continue-on-error: true
+        env:
+          INCLUDE_CLEANER: ${{ inputs.include_cleaner }}
         run: |
           if [[ ! -f build/compile_commands.json ]]; then
             # A pipe into grep -q can SIGPIPE the writer under pipefail (SC2337).
@@ -223,7 +246,12 @@ jobs:
             echo "error: clang-tidy would truncate ${#ALL[@]} TUs to 400 (CI-035)" >&2
             exit 1
           fi
-          clang-tidy -p build "${ALL[@]}"
+          extra=()
+          if [[ "${INCLUDE_CLEANER}" == "true" ]]; then
+            # Added to the .clang-tidy checks, not in place of them (CPP-LINT-005).
+            extra=(--checks=misc-include-cleaner --warnings-as-errors=misc-include-cleaner)
+          fi
+          clang-tidy -p build "${extra[@]}" "${ALL[@]}"
 
       - name: cppcheck
         id: cppcheck
