@@ -223,6 +223,15 @@ container=""
 trap 'if [ -n "${container}" ]; then docker rm -f "${container}" >/dev/null 2>&1 || true; fi' EXIT
 trap 'exit 130' INT TERM
 
+# The image runs as uid 1000. A checkout that another uid owns, such as a
+# CI runner's, would refuse the case's build directories, so open each
+# fixture folder to it first. A local checkout as uid 1000 is left alone.
+if [ "$(id -u)" -ne 1000 ]; then
+	for tool in ${tools}; do
+		chmod -R a+rwX "${root}/fixtures/${tool}"
+	done
+fi
+
 status=0
 for tool in ${tools}; do
 	for kase in pass fail; do
@@ -241,13 +250,16 @@ for tool in ${tools}; do
 		want=0
 		[ "${kase}" = "fail" ] && want=1
 		reason="$(grep '^fixture-result: ' "${log}" | tail -n 1 | sed 's/^fixture-result: //')"
-		[ -n "${reason}" ] || reason="no result line; see ${log}"
-		if [ "${rc}" -eq "${want}" ]; then
+		# A case without its result line stopped before the check ran, so
+		# its exit code says nothing about the tool, even when it matches.
+		if [ "${rc}" -eq "${want}" ] && [ -n "${reason}" ]; then
 			verdict_word="ok"
 		else
 			verdict_word="WRONG"
 			status=1
+			[ -n "${reason}" ] || reason="no result line"
 			reason="${reason}; log ${log}"
+			tail -n 40 "${log}" | sed 's/^/    /'
 		fi
 		printf '%-5s %-22s expect %-4s exit %s: %s\n' \
 			"${verdict_word}" "${tool}/${kase}" "${kase}" "${rc}" "${reason}"
