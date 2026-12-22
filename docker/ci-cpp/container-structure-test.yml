@@ -84,8 +84,16 @@ commandTests:
     args:
       - "-c"
       - "! find / -xdev -type f -perm -4000 -print | grep -q . && ! find / -xdev -type f -perm -2000 -print | grep -q ."
+  - name: "no downloaded deb files left behind"
+    command: "sh"
+    args:
+      - "-c"
+      - "! find / -xdev -maxdepth 2 -name '*.deb' -print | grep -q ."
 fileExistenceTests:
   - name: venv python
     path: "/opt/venv/bin/python"
   - name: metrix++ binary
     path: "/opt/venv/bin/metrix++"
+  - name: "abidiff without the abigail-tools Python helpers"
+    path: "/usr/lib/python3/dist-packages/git"
+    shouldExist: false
