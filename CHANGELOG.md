@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.15.0] - 2026-12-22
+
+Workflow release: no image is republished.
+
 ### Changed (stricter)
 
 - `cpp-quality.yml`: clang-tidy and cppcheck read one list of files from `scripts/lint-units.sh` (`*.cpp`, `*.hpp` and `*.h` under `include/` and `src/`), and cppcheck also reads each `*.tpp`. A `*.tpp` is a template body that a header includes, so clang-tidy reports on it only through that header. The clang-tidy step now fails when the `HeaderFilterRegex` of `.clang-tidy` does not match a `*.tpp` path, for example `include/<lib>/[^/]+\.hpp$`: before, clang-tidy dropped every finding in that file. Add `tpp` to the regex, for example `\.(hpp|tpp)$` (CPP-LINT-005, CPPD-TOOLS-001-T9).

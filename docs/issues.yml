@@ -2107,10 +2107,15 @@ milestones:
           The ci-cpp-opencv base digest is from 2026-12-14, so it passes 30 days
           on 2027-01-13. The scheduled rebuild on 2027-01-20 would then fail
           DOCKER-BUILD-006. The Dockerfile comment still names 2026-10-25.
-          Dependabot #245 refreshes the ci-cpp base but was never built.
+          Dependabot #245 refreshes the ci-cpp base but was never built. On
+          2026-12-22 the newest bases upstream are the DHI python images of
+          2026-12-12 (both the pinned digests and those of #245) and ubuntu
+          24.04 of 2026-12-14 (the pinned digest), so a refresh that day would
+          not change the age.
         goal: >-
-          New bases for all three variants, built and scanned locally, released,
-          and written back, before 2027-01-13.
+          New bases for all three variants, each created on or after
+          2026-12-21, built and scanned locally, released, and written back,
+          between 2027-01-06 and 2027-01-15.
       acceptance_criteria:
       - Every final-stage base digest is younger than 30 days on 2027-01-20
       - The local build passes the structure test, Trivy, Grype, dockle and dive for all three variants
@@ -2138,3 +2143,43 @@ milestones:
           - .github/workflows/
         verification:
         - cosign verify passes on each new tag index
+    - id: CPPD-HDRTIDY-001
+      status: open
+      title: Run clang-tidy on the headers of a header-only library
+      decision: >-
+        In the context of cpp-quality on a header-only library, facing a
+        configure with tests off that writes no translation unit, so that
+        clang-tidy is skipped and no header is checked, we decided to give
+        clang-tidy a generated translation unit per public header, to achieve
+        CPP-LINT-005 on every library, accepting one more compile per header.
+      overview:
+        problem: >-
+          The clang-tidy step exits 0 with "header-only: no compile_commands;
+          skipping clang-tidy" when build/compile_commands.json is missing and
+          src has no *.cpp. Configure runs with PIRLRUC_WITH_TESTS=OFF, so an
+          INTERFACE library has no compile command, and a configure that fails
+          (continue-on-error) takes the same path. No header of such a library
+          reaches clang-tidy.
+        goal: >-
+          For a library with no translation unit, the step compiles one
+          generated source per public header with the target's flags and runs
+          clang-tidy on it, and a missing configure fails (CI-035).
+      acceptance_criteria:
+      - A header-only fixture with a clang-tidy finding in a header fails, and the clean one passes
+      - The step never exits 0 without running clang-tidy on at least one unit
+      - A configure failure fails the step
+      guardrail_refs:
+      - CPP-LINT-005
+      - CI-035
+      tasks:
+      - id: CPPD-HDRTIDY-001-T1
+        status: open
+        title: Lint a header-only library through generated translation units
+        instructions:
+          files:
+          - .github/workflows/cpp-quality.yml
+          - scripts/lint-units.sh
+          - scripts/check-fixtures.sh
+        verification:
+        - The header-only fixture pair gives the expected results in check-fixtures.sh
+        - The local CI passes
