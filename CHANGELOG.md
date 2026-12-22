@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.12.0] - 2026-12-22
+
 ### Added
 
 - `cpp-dynamic.yml` accepts `run_tsan` (default `false`) and `tsan_options`. The dynamic job, shown as `tsan` (or `asan, tsan` with ASan), builds the library's `ci-tsan` preset and runs ctest under ThreadSanitizer (CPP-DYN-004). It fails closed when a probe program's known race is not reported, and when `tsan_options` would hide reports.

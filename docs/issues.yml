@@ -1669,7 +1669,7 @@ milestones:
           guardrail_refs:
             - CPP-DYN-004
         - id: CPPD-TOOLS-001-T2
-          status: open
+          status: done
           title: Ship abidiff in the ci-cpp Debian image
           instructions:
             files:
