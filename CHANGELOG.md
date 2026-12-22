@@ -9,6 +9,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 - ci-cpp Debian ships abidiff from libabigail 2.6 (`abigail-tools`), for the ABI check of CPP-API-011. The Alpine variant and ci-cpp-opencv do not have it (CPPD-TOOLS-001).
 
+## [6.11.1] - 2026-12-22
+
+### Changed (stricter)
+
+- The six scheduled rescans of ci-cpp, ci-cpp-alpine and ci-cpp-opencv verify the cosign signature of the published digest before they scan it. An unsigned or wrongly signed image fails (SC-SIGN-002, CPPD-WAVE6-001-T3).
+
+### Changed
+
+- The reusables default to the ci-cpp 6.11.0 `linux/amd64` manifest `sha256:c9d3e625…`. The Hub and Packages pages list 6.11.0 and 6.10.0.
+- `cpp-security` and `cpp-infra` run in the ci-lint and ci-supply-chain digests that commondevops v6.29.0 uses.
+
 ## [6.11.0] - 2026-12-22
 
 ### Changed (stricter)

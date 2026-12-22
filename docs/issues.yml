@@ -1992,10 +1992,10 @@ milestones:
               - docs/github-packages-ci-cpp-opencv.md
               - docs/ai-agent-handoff.md
           verification:
-            - "test \"$(rg -c 'verify_signature: true' .github/workflows/cppdevops-security.yml | awk -F: '{s+=$NF} END {print s}')\" -ge 3"
+            - "test \"$(rg -o '\"verify_signature\":true' .github/workflows/cppdevops-security.yml | wc -l)\" -ge 6"
             - "rg -n 'ghcr\\.io/pirlruc/ci-cpp' .github/workflows/cppdevops-security.yml .github/workflows/cpp-*.yml matches the newly published cosign-3-signed linux/amd64 digests"
             - "actionlint .github/workflows/*.yml"
-            - "Workflow run of cppdevops-security.yml passes published-ci-cpp-rescan, published-ci-cpp-alpine-rescan, and published-ci-cpp-opencv-rescan with verify_signature enabled"
+            - "A dispatch of cppdevops-security.yml passes every rescan and posture rescan with verify_signature enabled"
           guardrail_refs:
             - SC-SIGN-002
             - CI-062
