@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.14.0] - 2026-12-22
+
 ### Changed (stricter)
 
 - Each reusable that checks out cppdevops scripts accepts `scripts_ref` only as a full commit SHA or a release tag such as `v6.13.0`, and checks it before the checkout. A branch name fails the job, because these jobs hold secrets (CI-034). An empty `scripts_ref` still fails for a cross-repo caller.
