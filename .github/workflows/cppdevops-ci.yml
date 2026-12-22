@@ -37,6 +37,8 @@ jobs:
         run: sh scripts/check-submodule-pins.sh
       - name: scripts_ref guard in every reusable (CI-034)
         run: python3 scripts/check-scripts-ref-steps.py
+      - name: Gate aggregator cases (CI-035)
+        run: sh scripts/check-gate-aggregate.sh
 
   ops:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
@@ -46,11 +48,11 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
+    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
     with:
-      scripts_ref: 08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
+      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
       shell_scripts: scripts/*.sh scripts/mobile-smoke/*.sh
-      ruff_paths: scripts/lint-doc-links.py scripts/validate-yaml.py
+      ruff_paths: scripts/validate-yaml.py
       yaml_files: docs/issues.yml docs/guardrail-deviations.yml .github/dependabot.yml
       yaml_globs: .github/workflows/*.yml
       # The ci-lint image has no git, and gitleaks reads the history.
@@ -59,6 +61,9 @@ jobs:
       check_schedule_liveness: true
       check_workflow_policy: true
       check_workflow_jobs: true
+      # Each rescan of cppdevops-security.yml uses the ignore file and dockle
+      # exemptions of its build in ci-cpp-image.yml (CI-047, CPPD-RESCANPARITY-001).
+      check_rescan_parity: true
       pinned_link_lint: true
     secrets:
       repo_token: ${{ secrets.SCORECARD_TOKEN }}
@@ -67,9 +72,9 @@ jobs:
   suppressions:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
     with:
-      scripts_ref: 08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
+      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
       # The checker of the pin judges the pull request, not the copy in it (CI-034).
       pinned_script: true
 
@@ -77,10 +82,10 @@ jobs:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
     with:
       blocking: true
-      scripts_ref: 08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
+      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
     secrets:
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
@@ -89,7 +94,7 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
+    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
     with:
       languages: python,actions
 
@@ -174,7 +179,7 @@ jobs:
   image-guard:
     permissions:
       pull-requests: read
-    uses: pirlruc/commondevops/.github/workflows/common-image-guard.yml@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
+    uses: pirlruc/commondevops/.github/workflows/common-image-guard.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
     with:
       image_paths: docker/
 
@@ -192,6 +197,6 @@ jobs:
       - fixtures
       - image-guard
     permissions: {}
-    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
     with:
       results: ${{ toJSON(needs) }}

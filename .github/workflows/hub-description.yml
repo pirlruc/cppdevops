@@ -24,7 +24,7 @@ jobs:
   ci-cpp:
     permissions:
       contents: read
-    uses: pirlruc/containerdevops/.github/workflows/container-hub-description.yml@268d4310b59a3fb7ddfac770881d331c748767c3 # 6.25.0
+    uses: pirlruc/containerdevops/.github/workflows/container-hub-description.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
     with:
       dockerhub_image: pirlruc/ci-cpp
       dockerhub_readme: docs/docker-hub-ci-cpp.md
@@ -37,7 +37,7 @@ jobs:
   ci-cpp-opencv:
     permissions:
       contents: read
-    uses: pirlruc/containerdevops/.github/workflows/container-hub-description.yml@268d4310b59a3fb7ddfac770881d331c748767c3 # 6.25.0
+    uses: pirlruc/containerdevops/.github/workflows/container-hub-description.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
     with:
       dockerhub_image: pirlruc/ci-cpp-opencv
       dockerhub_readme: docs/docker-hub-ci-cpp-opencv.md

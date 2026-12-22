@@ -77,7 +77,7 @@ jobs:
     permissions:
       contents: read
       packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-infra-lint.yml@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
+    uses: pirlruc/commondevops/.github/workflows/common-infra-lint.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
     with:
       runs_on: ${{ inputs.runs_on }}
       blocking: ${{ inputs.blocking }}
@@ -85,7 +85,7 @@ jobs:
       shell_scripts: ${{ inputs.shell_scripts || '' }}
       dockerfiles: ${{ inputs.dockerfiles || '' }}
       # Must match uses: @pin (CI-018).
-      scripts_ref: 08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
+      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
       container_image: ghcr.io/pirlruc/ci-lint@sha256:2794301842c92ac6c63b75bdae7ca4f833f4cc4d20ca28b23664bf0414af38b3
       container_username: ${{ inputs.container_username }}
     secrets:

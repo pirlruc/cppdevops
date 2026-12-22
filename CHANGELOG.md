@@ -5,6 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed (stricter)
+
+- `scripts/gate-aggregate.sh`, which collects the steps of cpp-quality, cpp-codeql, cpp-dynamic, cpp-tests and cpp-fuzz, counted a cancelled step as passed. A step that did not finish is now a finding, as in commondevops (CI-035). `scripts/check-gate-aggregate.sh` holds the cases and runs in the `pins` job and in local CI.
+- The self-CI runs commondevops `check_rescan_parity`: each weekly rescan must use the ignore file and dockle exemptions of its build (CI-047, CPPD-RESCANPARITY-001).
+
+### Changed
+
+- Pins commondevops v6.31.0 and containerdevops 6.26.0 (its registry sweep lists with `packages: read`).
+- The vendored suppression checker (`scripts/check_suppressions.py` and its six modules) moves from commondevops v6.20.1 to v6.31.0, so a local run judges a diff as the pinned CI check does.
+
+### Removed
+
+- `scripts/lint-doc-links.py`. Nothing ran it; `ops-repo-ci` runs the pinned link linter (`pinned_link_lint`).
+
 ## [6.16.0] - 2026-12-22
 
 Workflow release: no image is republished.
