@@ -2,7 +2,7 @@
 # Run each fixtures/<tool> pass and fail case inside a ci-cpp image.
 #
 # Usage: sh scripts/check-fixtures.sh --image IMAGE [tool...]
-#   tool: tsan include-cleaner rapidcheck (default: all three)
+#   tool: tsan include-cleaner rapidcheck abi (default: all four)
 #
 # A pass case must exit 0. A fail case must fail for its one known
 # reason: the check exits non-zero and prints that tool's finding. A
@@ -17,7 +17,7 @@
 # Build output goes under fixtures/**/build*/, which .gitignore covers.
 set -eu
 
-ALL_TOOLS="tsan include-cleaner rapidcheck"
+ALL_TOOLS="tsan include-cleaner rapidcheck abi"
 CLANG_DOC_FLAGS="-Wdocumentation -Wdocumentation-unknown-command -Werror=documentation -Werror=documentation-unknown-command"
 
 usage() {
@@ -162,6 +162,47 @@ case_rapidcheck() {
 	verdict "Falsifiable"
 }
 
+abi_install() {
+	src="/work/fixtures/abi/$1"
+	rm -rf "${src}/build-abi"
+	step sh /work/scripts/cmake-ci.sh -S "${src}" -B "${src}/build-abi" -G Ninja \
+		-DCMAKE_CXX_COMPILER=clang++ \
+		-DCMAKE_BUILD_TYPE=Debug \
+		-DBUILD_SHARED_LIBS=ON \
+		-DPIRLRUC_WITH_TESTS=OFF \
+		-DFX_BUILD_TESTS=OFF \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		"-DCMAKE_CXX_FLAGS=-stdlib=libc++ -g -O0"
+	step cmake --build "${src}/build-abi" -j
+	step cmake --install "${src}/build-abi" --prefix "${src}/build-abi/prefix"
+}
+
+# CPP-API-011: abidiff of the base install against the case install.
+case_abi() {
+	mkdir -p "/work/fixtures/abi/build-check"
+	LOG="/work/fixtures/abi/build-check/$1.log"
+	: >"${LOG}"
+	abi_install base
+	abi_install "$1"
+	old=/work/fixtures/abi/base/build-abi/prefix
+	new="/work/fixtures/abi/$1/build-abi/prefix"
+	measure abidiff --no-added-syms --drop-private-types --fail-no-debug-info \
+		--headers-dir1 "${old}/include" --headers-dir2 "${new}/include" \
+		"${old}/lib/libfxabi.so" "${new}/lib/libfxabi.so"
+	# abidiff exit bits: 1 error, 2 usage, 4 ABI change, 8 incompatible.
+	if [ "${MEASURED}" -eq 0 ]; then
+		result "abidiff exit 0"
+		exit 0
+	fi
+	if [ $((MEASURED & 3)) -eq 0 ] && [ $((MEASURED & 4)) -ne 0 ]; then
+		result "abidiff exit ${MEASURED}, ABI change reported"
+		exit 1
+	fi
+	tail -n 40 "${LOG}"
+	result "abidiff exit ${MEASURED}: tool or usage error"
+	exit 2
+}
+
 in_container() {
 	tool="$1"
 	kase="$2"
@@ -169,6 +210,7 @@ in_container() {
 	tsan) case_tsan "${kase}" ;;
 	include-cleaner) case_include_cleaner "${kase}" ;;
 	rapidcheck) case_rapidcheck "${kase}" ;;
+	abi) case_abi "${kase}" ;;
 	*)
 		result "unknown tool ${tool}"
 		exit 2
@@ -195,7 +237,7 @@ while [ $# -gt 0 ]; do
 		shift 2
 		;;
 	-h | --help) usage ;;
-	tsan | include-cleaner | rapidcheck)
+	tsan | include-cleaner | rapidcheck | abi)
 		tools="${tools} $1"
 		shift
 		;;

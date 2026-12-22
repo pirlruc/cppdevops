@@ -1720,7 +1720,7 @@ milestones:
             - CPP-TEST-009
             - CPP-TEST-008
         - id: CPPD-TOOLS-001-T6
-          status: open
+          status: done
           title: Pin the ci-cpp digest that ships abidiff in the reusables
           instructions:
             files:

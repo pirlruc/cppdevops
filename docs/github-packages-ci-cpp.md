@@ -15,17 +15,21 @@ Short-lived C++ analysis image. Same Debian and Alpine contents as
 
 ### Tags
 
-Same 6.11.0 manifests as [docker-hub-ci-cpp.md](https://hub.docker.com/r/pirlruc/ci-cpp). Actions pulls
+Same 6.12.0 manifests as [docker-hub-ci-cpp.md](https://hub.docker.com/r/pirlruc/ci-cpp). Actions pulls
 `ghcr.io/pirlruc/ci-cpp` at the `linux/amd64` image manifest
-`sha256:c9d3e625d9f3d5ecf1eac673309a232b3db85854bc5a29ecdab63daf553851c6`,
-not the tag index `sha256:fe9b49f1…`.
+`sha256:4cc3336ec0ab752c27ead41815aa2f09f565756bbe638ac2d3cd9c7d59dd37b4`,
+not the tag index `sha256:10658fbe…`.
 
 | Tag | Digest |
 |-----|--------|
-| `6.11.0` / `6.11.0-debian` / `latest` / `latest-debian` | `sha256:fe9b49f156d71c6432ded532b22c9a875adc3066cae3e7c85ef919e6b1bf4fe9` (tag index) |
-| `6.11.0` `linux/amd64` (Actions) | `sha256:c9d3e625d9f3d5ecf1eac673309a232b3db85854bc5a29ecdab63daf553851c6` |
-| `6.11.0-alpine` / `latest-alpine` | `sha256:51f80d89f01ca303b5ae58b2ec998283e360f199f0f8ae69d68643eb83bb4625` (tag index) |
-| `6.11.0-alpine` `linux/amd64` (Actions) | `sha256:dfb812cc4775d558c997446b30854aa92b053fb32b14877d581dc450b72900ff` |
+| `6.12.0` / `6.12.0-debian` / `latest` / `latest-debian` | `sha256:10658fbebbe8c2cadec9b9e152d5c59ca1016caf87360a99d493805656247130` (tag index) |
+| `6.12.0` `linux/amd64` (Actions) | `sha256:4cc3336ec0ab752c27ead41815aa2f09f565756bbe638ac2d3cd9c7d59dd37b4` |
+| `6.12.0-alpine` / `latest-alpine` | `sha256:f14265bde1dbca29945d396400e0c78c5748d0a793fbf3bf3c85276d4bc3b44a` (tag index) |
+| `6.12.0-alpine` `linux/amd64` (Actions) | `sha256:9dbb7493a6742440e42578c5205dfc03b520fc54b9606e2b12b91840602ca198` |
+| `6.11.0` / `6.11.0-debian` | Previous Debian. `sha256:fe9b49f156d71c6432ded532b22c9a875adc3066cae3e7c85ef919e6b1bf4fe9` (tag index) |
+| `6.11.0` `linux/amd64` | `sha256:c9d3e625d9f3d5ecf1eac673309a232b3db85854bc5a29ecdab63daf553851c6` |
+| `6.11.0-alpine` | Previous Alpine. `sha256:51f80d89f01ca303b5ae58b2ec998283e360f199f0f8ae69d68643eb83bb4625` (tag index) |
+| `6.11.0-alpine` `linux/amd64` | `sha256:dfb812cc4775d558c997446b30854aa92b053fb32b14877d581dc450b72900ff` |
 | `6.10.0` / `6.10.0-debian` | Previous Debian. `sha256:78630e7738db2b5f4ec8526b228ae4d282ad482a03ff14def83d985712d60d5e` (tag index) |
 | `6.10.0` `linux/amd64` | `sha256:857ab632cb335e2548c1305ae7ffc2bdcb444ffafdb0ff913dcd7a049ecd3d49` |
 | `6.10.0-alpine` | Previous Alpine. `sha256:fdb43d9da95bec25529ac026e74983f30d02e90231a9f970558301c295c7cfaf` (tag index) |
@@ -72,7 +76,7 @@ jobs:
     permissions:
       packages: read
     container:
-      image: ghcr.io/pirlruc/ci-cpp@sha256:c9d3e625d9f3d5ecf1eac673309a232b3db85854bc5a29ecdab63daf553851c6
+      image: ghcr.io/pirlruc/ci-cpp@sha256:4cc3336ec0ab752c27ead41815aa2f09f565756bbe638ac2d3cd9c7d59dd37b4
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}

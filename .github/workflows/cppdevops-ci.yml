@@ -164,7 +164,7 @@ jobs:
           IMAGE: ${{ steps.image.outputs.image }}
         run: |
           set -euo pipefail
-          sh scripts/check-fixtures.sh --image "${IMAGE}" tsan include-cleaner rapidcheck
+          sh scripts/check-fixtures.sh --image "${IMAGE}" tsan include-cleaner rapidcheck abi
 
   # One required check for every other job (CI-032, CI-044). A skipped job passes,
   # so a Dependabot pull request can still merge.
