@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.11.1] - 2026-12-22
+
 ### Changed (stricter)
 
 - The six scheduled rescans of ci-cpp, ci-cpp-alpine and ci-cpp-opencv verify the cosign signature of the published digest before they scan it. An unsigned or wrongly signed image fails (SC-SIGN-002, CPPD-WAVE6-001-T3).
