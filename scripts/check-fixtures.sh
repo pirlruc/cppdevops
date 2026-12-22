@@ -2,7 +2,7 @@
 # Run each fixtures/<tool> pass and fail case inside a ci-cpp image.
 #
 # Usage: sh scripts/check-fixtures.sh --image IMAGE [tool...]
-#   tool: tsan include-cleaner rapidcheck abi (default: all four)
+#   tool: tsan include-cleaner lint-units rapidcheck abi (default: all five)
 #
 # A pass case must exit 0. A fail case must fail for its one known
 # reason: the check exits non-zero and prints that tool's finding. A
@@ -17,7 +17,7 @@
 # Build output goes under fixtures/**/build*/, which .gitignore covers.
 set -eu
 
-ALL_TOOLS="tsan include-cleaner rapidcheck abi"
+ALL_TOOLS="tsan include-cleaner lint-units rapidcheck abi"
 CLANG_DOC_FLAGS="-Wdocumentation -Wdocumentation-unknown-command -Werror=documentation -Werror=documentation-unknown-command"
 
 usage() {
@@ -108,11 +108,13 @@ quality_gates() {
 	fi
 	step find include src -type f \( -name '*.cpp' -o -name '*.hpp' \) \
 		-exec cpplint --recursive "--linelength=${length}" "--filter=${filter}" {} +
-	step find include src -type f \( -name '*.cpp' -o -name '*.hpp' \) \
-		-exec clang-tidy -p build {} +
-	step find include src -type f \( -name '*.cpp' -o -name '*.hpp' -o -name '*.h' -o -name '*.tpp' \) \
-		-exec cppcheck --enable=warning,style,performance,portability \
-		--error-exitcode=1 --inline-suppr --std=c++20 {} +
+	# The same lists as cpp-quality.yml (CPPD-TOOLS-001-T9).
+	bash /work/scripts/lint-units.sh list >build/units
+	cp build/units build/cppcheck-units
+	bash /work/scripts/lint-units.sh templates >>build/cppcheck-units
+	step xargs -a build/units -d '\n' clang-tidy -p build
+	step xargs -a build/cppcheck-units -d '\n' cppcheck --enable=warning,style,performance,portability \
+		--error-exitcode=1 --inline-suppr --std=c++20
 	ccn="$(bash /work/scripts/read-thresholds.sh max_cyclomatic_complexity)"
 	step lizard include src -l cpp -C "${ccn}" -w
 	step bash /work/scripts/run-metrixpp.sh .
@@ -135,6 +137,22 @@ case_include_cleaner() {
 		--checks=misc-include-cleaner \
 		--warnings-as-errors=misc-include-cleaner {} +
 	verdict "not used directly [misc-include-cleaner"
+}
+
+# CPP-LINT-005: clang-tidy reports on a *.tpp only through the header that
+# includes it, so the header filter of .clang-tidy must match its path.
+case_lint_units() {
+	cd "/work/fixtures/lint-units/$1"
+	fresh_build_dir build
+	step sh /work/scripts/cmake-ci.sh --preset ci-linux \
+		-DPIRLRUC_WITH_TESTS=OFF \
+		-DFX_BUILD_TESTS=OFF \
+		-DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+		"-DCMAKE_CXX_FLAGS=-stdlib=libc++ ${CLANG_DOC_FLAGS}"
+	step cmake --build build -j
+	quality_gates
+	measure bash /work/scripts/lint-units.sh check-templates
+	verdict "does not match it"
 }
 
 # CPP-TEST-009 and CPP-TEST-008: the cpp-tests.yml configure with vcpkg,
@@ -202,6 +220,7 @@ in_container() {
 	case "${tool}" in
 	tsan) case_tsan "${kase}" ;;
 	include-cleaner) case_include_cleaner "${kase}" ;;
+	lint-units) case_lint_units "${kase}" ;;
 	rapidcheck) case_rapidcheck "${kase}" ;;
 	abi) case_abi "${kase}" ;;
 	*)
@@ -230,7 +249,7 @@ while [ $# -gt 0 ]; do
 		shift 2
 		;;
 	-h | --help) usage ;;
-	tsan | include-cleaner | rapidcheck | abi)
+	tsan | include-cleaner | lint-units | rapidcheck | abi)
 		tools="${tools} $1"
 		shift
 		;;

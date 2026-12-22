@@ -272,14 +272,16 @@ jobs:
             echo "error: compile_commands.json missing (CI-035)" >&2
             exit 1
           fi
-          dirs=()
-          [[ -d include ]] && dirs+=(include)
-          [[ -d src ]] && dirs+=(src)
-          if [[ ${#dirs[@]} -eq 0 ]]; then echo "No include/src"; exit 0; fi
-          mapfile -t ALL < <(find "${dirs[@]}" \( -name '*.cpp' -o -name '*.hpp' \) | sort)
+          # The same files as cppcheck. A *.tpp is checked through the header
+          # that includes it, so .clang-tidy must let its path through
+          # (CPP-LINT-005, CPPD-TOOLS-001-T9).
+          units="${GITHUB_WORKSPACE}/_cppdevops/scripts/lint-units.sh"
+          status=0
+          bash "${units}" check-templates || status=1
+          mapfile -t ALL < <(bash "${units}" list)
           if [[ ${#ALL[@]} -eq 0 ]]; then
             echo "No sources"
-            exit 0
+            exit "${status}"
           fi
           if [[ ${#ALL[@]} -gt 400 ]]; then
             echo "error: clang-tidy would truncate ${#ALL[@]} TUs to 400 (CI-035)" >&2
@@ -290,18 +292,17 @@ jobs:
             # Added to the .clang-tidy checks, not in place of them (CPP-LINT-005).
             extra=(--checks=misc-include-cleaner --warnings-as-errors=misc-include-cleaner)
           fi
-          clang-tidy -p build "${extra[@]}" "${ALL[@]}"
+          clang-tidy -p build "${extra[@]}" "${ALL[@]}" || status=1
+          exit "${status}"
 
       - name: cppcheck
         id: cppcheck
         continue-on-error: true
         run: |
-          dirs=()
-          [[ -d include ]] && dirs+=(include)
-          [[ -d src ]] && dirs+=(src)
-          if [[ ${#dirs[@]} -eq 0 ]]; then echo "No include/src"; exit 0; fi
           # Cppcheck 2.17 scans only *.cpp in a directory. Headers must be named.
-          mapfile -t FILES < <(find "${dirs[@]}" \( -name '*.cpp' -o -name '*.hpp' -o -name '*.h' -o -name '*.tpp' \) | sort)
+          # The clang-tidy list, and the *.tpp that it checks through their headers.
+          units="${GITHUB_WORKSPACE}/_cppdevops/scripts/lint-units.sh"
+          mapfile -t FILES < <(bash "${units}" list; bash "${units}" templates)
           if [[ ${#FILES[@]} -eq 0 ]]; then echo "No C++ sources"; exit 0; fi
           SUPP=cppcheck-suppressions.xml
           EXTRA=()

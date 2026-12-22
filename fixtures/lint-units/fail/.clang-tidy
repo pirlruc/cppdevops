@@ -1,0 +1,13 @@
+# The org template checks. The header filter drops the template body, include/fx/twice.tpp
+# (CPP-LINT-005, CPPD-TOOLS-001-T9).
+Checks: >
+  modernize-*,
+  portability-*,
+  performance-*,
+  readability-*,
+  cppcoreguidelines-*,
+  -modernize-use-trailing-return-type
+
+HeaderFilterRegex: 'include/fx/[^/]+\.hpp$'
+
+WarningsAsErrors: '*'
