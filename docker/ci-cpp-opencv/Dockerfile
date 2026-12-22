@@ -10,12 +10,12 @@
 # Base tag in a comment for DOCKER-BUILD-003: ubuntu:24.04
 # Digest created 2026-10-25. Refreshed before the 30-day age gate.
 
-FROM docker.io/library/ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS pybuild
+FROM docker.io/library/ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 AS pybuild
 COPY --from=ghcr.io/astral-sh/uv:0.12.0@sha256:606e70c71c852d03f611b1e56a195d08648507018a7057fab82c4974c4eae105 \
   /uv /usr/local/bin/uv
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      ca-certificates=20260816ubuntu0.24.04.2 \
+      ca-certificates=20261130ubuntu0.24.04.1 \
       python3=3.12.3-0ubuntu2.1 \
       python3-venv=3.12.3-0ubuntu2.1 \
  && rm -rf /var/lib/apt/lists/*
@@ -26,7 +26,7 @@ RUN /usr/local/bin/uv venv /opt/venv --python /usr/bin/python3 \
  && rm -f /tmp/requirements.txt \
  && find /opt/venv -type d -name '__pycache__' -exec rm -rf {} +
 
-FROM docker.io/library/ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS opencv-build
+FROM docker.io/library/ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 AS opencv-build
 
 ENV DEBIAN_FRONTEND=noninteractive \
     OPENCV_VERSION=4.14.0 \
@@ -35,11 +35,11 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      ca-certificates=20260816ubuntu0.24.04.2 \
+      ca-certificates=20261130ubuntu0.24.04.1 \
       clang=1:18.0-59~exp2 \
       cmake=3.28.3-1build7 \
-      curl=8.5.0-2ubuntu10.16 \
-      git=1:2.43.0-1ubuntu7.4 \
+      curl=8.5.0-2ubuntu10.17 \
+      git=1:2.43.0-1ubuntu7.5 \
       gzip=1.12-1ubuntu3.2 \
       libc++-dev=1:18.0-59~exp2 \
       libc++abi-dev=1:18.0-59~exp2 \
@@ -50,7 +50,7 @@ RUN apt-get update \
       ninja-build=1.11.1-2 \
       pkg-config=1.8.1-2build1 \
       unzip=6.0-28ubuntu4.1 \
-      zip=3.0-13ubuntu0.2 \
+      zip=3.0-13ubuntu0.3 \
       zlib1g-dev=1:1.3.dfsg-3.1ubuntu2.3 \
  && rm -rf /var/lib/apt/lists/*
 
@@ -97,7 +97,7 @@ RUN curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors -o /tmp/vcpkg.tar.gz
  && mv "/opt/vcpkg-${VCPKG_COMMIT}" /opt/vcpkg \
  && /opt/vcpkg/bootstrap-vcpkg.sh -disableMetrics
 
-FROM docker.io/library/ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852
+FROM docker.io/library/ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
 
 LABEL org.opencontainers.image.title="ci-cpp-opencv" \
       org.opencontainers.image.description="Compile image: Clang 18, libc++, CMake, Ninja, vcpkg, OpenCV 4.14.0, Eigen 3.4, gcovr, clang-tidy, cppcheck, valgrind. Ubuntu 24.04. Non-root 1000:1000, linux/amd64." \
@@ -118,10 +118,10 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      ca-certificates=20260816ubuntu0.24.04.2 \
+      ca-certificates=20261130ubuntu0.24.04.1 \
       clang=1:18.0-59~exp2 \
       cmake=3.28.3-1build7 \
-      git=1:2.43.0-1ubuntu7.4 \
+      git=1:2.43.0-1ubuntu7.5 \
       gzip=1.12-1ubuntu3.2 \
       libc++-dev=1:18.0-59~exp2 \
       libc++abi-dev=1:18.0-59~exp2 \
@@ -132,7 +132,7 @@ RUN apt-get update \
       ninja-build=1.11.1-2 \
       pkg-config=1.8.1-2build1 \
       unzip=6.0-28ubuntu4.1 \
-      zip=3.0-13ubuntu0.2 \
+      zip=3.0-13ubuntu0.3 \
       zlib1g-dev=1:1.3.dfsg-3.1ubuntu2.3 \
       python3=3.12.3-0ubuntu2.1 \
       python3-venv=3.12.3-0ubuntu2.1 \

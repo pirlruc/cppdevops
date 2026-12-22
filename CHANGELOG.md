@@ -5,9 +5,36 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.10.0] - 2026-12-22
+
+### Changed (stricter)
+
+- Each of the 15 `cpp-*.yml` reusables has a workflow-level concurrency group built from the caller workflow, the ref, `library_path` (or `working_directory`) and a new `concurrency_suffix` input (CI-058). The old job-level groups named only the library and the ref, so two caller workflows on one library waited on each other. A caller that calls one reusable twice for the same library in one run must now pass a distinct `concurrency_suffix`, or the second call cancels the first. `cpp-release` does not cancel.
+- `cpp-codeql` cleans `library_path` and the suffix before it names the SARIF artifact, so a path with a slash no longer fails the upload. The category stays `/language:cpp` when the suffix is empty.
+
 ### Added
 
 - `cpp-codeql` accepts `vcpkg_max_concurrency`. Empty keeps the machine default. A traced Ceres build on `ubuntu-24.04` was killed (exit 137) at the default.
+- Self-CI calls commondevops `ops-repo-ci` (workflow and shell lint, docs, secrets, Scorecard, ignore horizon, schedule liveness, workflow policy), the suppression diff, scaffold verify and CodeQL for Python and Actions. One `required` job needs every other job (CI-032).
+- `scripts/check-ci-local.sh` runs the same commondevops jobs in Docker through `scripts/run-ops-local.sh`.
+
+### Fixed
+
+- `ci-cpp-image.yml` jobs no longer run after a cancelled or failed need. `release-digests` and `cleanup` read every need result (CI-071).
+- `cppdevops-security.yml` uses the commondevops security orchestrator. It reads the rescan digests from the newest release, and runs on its schedule and on dispatch only.
+- `artifact-sweep.yml` calls the commondevops reusable instead of an inline copy with a `run_id` group.
+- `cpp-quality` no longer pipes `find` or `head` into `grep -q`, which can fail under `pipefail` (SC2337).
+
+### Changed
+
+- `docs/guardrails` and `.github/scaffold` are 1.23.0. commondevops callers pin v6.29.0. `release-digests` drops the deprecated `scripts_ref`.
+- `github/codeql-action` is 4.39.4. The C++ template pins semgrep v1.186.0.
+- The ci-cpp and ci-cpp-opencv bases are the December 2026 digests, and the drifted apt pins follow them (DOCKER-BUILD-006). Publishing waits for the next image release.
+
+### Removed
+
+- `scripts/check-ci-docker.sh`, `scripts/ci-steps.sh` and `scripts/ci-tool-availability.sh`. `run-ops-local.sh` replaces them.
+- The `blocking` dispatch input and the `lint-dependabot` job of self-CI. `ops-repo-ci` validates `.github/dependabot.yml`.
 
 ## [6.9.0] - 2026-11-24
 

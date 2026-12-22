@@ -3,6 +3,11 @@ name: C++ Tests (reusable)
 on:
   workflow_call:
     inputs:
+      concurrency_suffix:
+        description: Distinguishes parallel calls for one library in one caller run (CI-058). Empty is fine for a single call.
+        type: string
+        default: ''
+        required: false
       runs_on:
         description: >-
           JSON value for runs-on. The default is the GitHub-hosted
@@ -79,6 +84,12 @@ defaults:
 env:
   ADVISORY: ${{ inputs.blocking == false }}
 
+# One group per caller workflow, ref, library_path, and suffix (CI-058).
+concurrency:
+  group: >-
+    ${{ format('cpp-tests-{0}-{1}-{2}-{3}', github.workflow, github.ref, inputs.library_path, inputs.concurrency_suffix) }}
+  cancel-in-progress: true
+
 jobs:
   tests:
     runs-on: ${{ fromJSON(inputs.runs_on) }}
@@ -97,9 +108,6 @@ jobs:
     env:
       USE_VCPKG: ${{ inputs.use_vcpkg }}
       VCPKG_TRIPLET: ${{ inputs.vcpkg_triplet }}
-    concurrency:
-      group: tests-${{ inputs.library_path }}-${{ github.ref }}
-      cancel-in-progress: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

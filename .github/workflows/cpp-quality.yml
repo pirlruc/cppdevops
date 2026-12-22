@@ -3,6 +3,11 @@ name: C++ Quality (reusable)
 on:
   workflow_call:
     inputs:
+      concurrency_suffix:
+        description: Distinguishes parallel calls for one library in one caller run (CI-058). Empty is fine for a single call.
+        type: string
+        default: ''
+        required: false
       runs_on:
         description: >-
           JSON value for runs-on. The default is the GitHub-hosted
@@ -72,6 +77,12 @@ defaults:
 env:
   ADVISORY: ${{ inputs.blocking == false }}
 
+# One group per caller workflow, ref, library_path, and suffix (CI-058).
+concurrency:
+  group: >-
+    ${{ format('cpp-quality-{0}-{1}-{2}-{3}', github.workflow, github.ref, inputs.library_path, inputs.concurrency_suffix) }}
+  cancel-in-progress: true
+
 jobs:
   quality:
     runs-on: ${{ fromJSON(inputs.runs_on) }}
@@ -90,9 +101,6 @@ jobs:
     env:
       USE_VCPKG: ${{ inputs.use_vcpkg }}
       VCPKG_TRIPLET: ${{ inputs.vcpkg_triplet }}
-    concurrency:
-      group: quality-${{ inputs.library_path }}-${{ github.ref }}
-      cancel-in-progress: true
     defaults:
       run:
         shell: bash
@@ -194,7 +202,8 @@ jobs:
         continue-on-error: true
         run: |
           if [[ ! -f build/compile_commands.json ]]; then
-            if ! find src -name '*.cpp' -print -quit 2>/dev/null | grep -q .; then
+            # A pipe into grep -q can SIGPIPE the writer under pipefail (SC2337).
+            if [[ -z "$(find src -name '*.cpp' -print -quit 2>/dev/null)" ]]; then
               echo "header-only: no compile_commands; skipping clang-tidy"
               exit 0
             fi
@@ -230,7 +239,7 @@ jobs:
           SUPP=cppcheck-suppressions.xml
           EXTRA=()
           # The scaffold file is XML. cppcheck --suppressions-list expects plain text.
-          if [[ -f "$SUPP" ]] && ! head -n 1 "$SUPP" | grep -q '<?xml'; then
+          if [[ -f "$SUPP" ]] && [[ "$(head -n 1 "$SUPP")" != *'<?xml'* ]]; then
             EXTRA=(--suppressions-list="$SUPP")
           fi
           cppcheck --enable=warning,style,performance,portability \

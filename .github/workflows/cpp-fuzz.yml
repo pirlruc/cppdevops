@@ -8,6 +8,11 @@ name: C++ Fuzz (reusable)
 on:
   workflow_call:
     inputs:
+      concurrency_suffix:
+        description: Distinguishes parallel calls for one library in one caller run (CI-058). Empty is fine for a single call.
+        type: string
+        default: ''
+        required: false
       runs_on:
         description: >-
           JSON value for runs-on. The default is the GitHub-hosted
@@ -91,12 +96,11 @@ permissions:
 # A called workflow sees the caller's name in github.workflow. Sharing that
 # name across callees puts fuzz, infra, and security in one group, and GitHub
 # cancels the pending ones before they get a runner.
+# One group per caller workflow, ref, library_path, and suffix (CI-058).
 concurrency:
   group: >-
-    ${{ github.event_name == 'workflow_dispatch'
-        && format('dispatch-cpp-fuzz-{0}', github.ref)
-        || format('call-cpp-fuzz-{0}-{1}-{2}', github.repository, github.run_id, github.run_attempt) }}
-  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
+    ${{ format('cpp-fuzz-{0}-{1}-{2}-{3}', github.workflow, github.ref, inputs.library_path, inputs.concurrency_suffix) }}
+  cancel-in-progress: true
 
 env:
   ADVISORY: ${{ inputs.blocking == false }}
