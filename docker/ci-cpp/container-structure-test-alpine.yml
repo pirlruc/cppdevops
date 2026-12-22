@@ -1,0 +1,88 @@
+# Alpine variant: the Debian tests without the abidiff test. abidiff ships
+# in the Debian image only (CPPD-TOOLS-001).
+schemaVersion: "2.0.0"
+metadataTest:
+  cmd: ["sh"]
+  user: "1000:1000"
+  envVars:
+    - key: PYTHONDONTWRITEBYTECODE
+      value: "1"
+    - key: PYTHONUNBUFFERED
+      value: "1"
+commandTests:
+  - name: clang
+    command: "clang++"
+    args: ["--version"]
+    exitCode: 0
+  - name: cmake
+    command: "cmake"
+    args: ["--version"]
+    exitCode: 0
+  - name: ninja
+    command: "ninja"
+    args: ["--version"]
+    exitCode: 0
+  - name: cppcheck
+    command: "cppcheck"
+    args: ["--version"]
+    exitCode: 0
+  - name: clang-tidy
+    command: "clang-tidy"
+    args: ["--version"]
+    exitCode: 0
+  - name: clang-format
+    command: "clang-format"
+    args: ["--version"]
+    exitCode: 0
+  - name: doxygen
+    command: "doxygen"
+    args: ["--version"]
+    exitCode: 0
+  - name: gcovr
+    command: "gcovr"
+    args: ["--version"]
+    exitCode: 0
+  - name: lizard
+    command: "lizard"
+    args: ["--version"]
+    exitCode: 0
+  - name: metrixpp
+    command: "metrix++"
+    args: ["--help"]
+    exitCode: 0
+  - name: libclang bindings
+    command: "python3"
+    args:
+      - "-c"
+      - "import glob; from clang import cindex; cindex.Config.set_library_file(sorted(p for p in glob.glob('/usr/lib/llvm*/lib/libclang.so*') if p.endswith('/libclang.so'))[0]); cindex.Index.create()"
+    exitCode: 0
+  - name: cpplint
+    command: "cpplint"
+    args: ["--version"]
+    exitCode: 0
+  - name: valgrind
+    command: "valgrind"
+    args: ["--version"]
+    exitCode: 0
+  - name: llvm-cov
+    command: "llvm-cov"
+    args: ["--version"]
+    exitCode: 0
+  - name: vcpkg
+    command: "vcpkg"
+    args: ["version"]
+    exitCode: 0
+  - name: libc++ triplet
+    command: "test"
+    args: ["-f", "/opt/vcpkg-triplets/x64-linux-libcxx.cmake"]
+    exitCode: 0
+  - name: "no setuid or setgid files"
+    command: "sh"
+    args:
+      - "-c"
+      - "! find / -xdev -type f -perm -4000 -print | grep -q . && ! find / -xdev -type f -perm -2000 -print | grep -q ."
+fileExistenceTests:
+  - name: venv python
+    path: "/opt/venv/bin/python"
+  - name: metrix++ binary
+    path: "/opt/venv/bin/metrix++"

@@ -61,6 +61,7 @@ jobs:
       dockerfile: docker/ci-cpp/Dockerfile
       dockerfile_alpine: docker/ci-cpp/Dockerfile.alpine
       structure_test_config: docker/ci-cpp/container-structure-test.yml
+      structure_test_config_alpine: docker/ci-cpp/container-structure-test-alpine.yml
       ignorefile: docker/ci-cpp/.trivyignore.yaml
       description: >-
         Short-lived C++ CI toolchain: Clang/libc++, CMake, Ninja, vcpkg,
