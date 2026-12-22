@@ -102,6 +102,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
 - A called workflow's `github.workflow` is the caller name. Every `cpp-*.yml` group starts with the reusable's own name, then the caller workflow, the ref, the library and `concurrency_suffix` (CI-058). Without the prefix, two reusables in one caller run would share a group and cancel each other. A caller that calls one reusable twice for the same library passes a distinct suffix.
 - `scripts/check-ci-local.sh` runs the commondevops jobs of `cppdevops-ci.yml` through `scripts/run-ops-local.sh`, which comes from the commondevops pin. Host Docker cannot mount `/tmp`. Retry a Docker Hub or registry timeout before changing anything.
 - A local image check runs Grype as well as Trivy. Trivy counts files a dpkg package installed as OS packages, so `--pkg-types library` skips them. Grype reports them as Python libraries, and the blocking `scan` job fails on them. abigail-tools depends on python3-git (gitpython 3.1.44, 29 high or critical advisories), so the Dockerfile copies only `abidiff` out of that package. Run `anchore/grype:v0.122.1 docker:<image> --fail-on high` with the Docker socket mounted and drop the `deb` rows.
+- A reusable that checks out this repository at `inputs.scripts_ref` runs `Check scripts_ref (CI-034)` first, and the ten copies must stay byte-identical: the step guards the checkout, so it cannot call a script. `python3 scripts/check-scripts-ref-steps.py` (in `pins` and local CI) fails on a missing, late or changed copy. Never expand `${{ }}` inside `run:`; pass it through `env:` (CI-037). CodeQL scans Actions from v6.10.0 and reports the explicit-input checkout as `actions/untrusted-checkout/medium`.
 - `apt-get download` writes to the working directory. The ci-cpp RUN that downloads `.deb` files runs under `WORKDIR /tmp`, and the structure test fails on a `.deb` left near `/`.
 - Docker Desktop's file sharing ignores ownership, so a local fixture run cannot show that a container as uid 1000 is refused by a checkout another uid owns. The GitHub runner's checkout is such a case. `check-fixtures.sh` opens the fixture folders when the host uid is not 1000, changing only what that uid owns: after a case, the files it wrote belong to uid 1000 and the runner may not change their mode. To reproduce real ownership, copy the files into a named Docker volume, `chown` them to another uid, and run the case there.
 - The image workflows fail DOCKER-BUILD-006 when a base digest is more than 30 days old. Any edit to `ci-cpp-image.yml` triggers that build, so refresh the bases in the same pull request.
@@ -157,7 +158,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
 1. CPPD-TOOLS-001-T9: run cppcheck and clang-tidy on the same translation units. T8 (Benchmark) starts when the guardrails profile has the delta key.
 2. The first caller that turns on `abi_check` is the first real run of the baseline worktree, the two builds and the report upload. Self-CI has no tagged library. Watch that run.
 3. CPPD-REQUIRED-001-T2 (caller harness case file) needs containerdevops read access to the private ci-cpp and ci-cpp-opencv packages.
-4. Callers move to 6.13.0 to get `run_tsan`, `include_cleaner`, `property_test_label` and `abi_check`. Each is off by default.
+4. Callers move to 6.14.0 (CPPDEVOPS-001 is filed in each of the nine libraries) to get `run_tsan`, `include_cleaner`, `property_test_label` and `abi_check`. Each is off by default. `scripts_ref` must be a full SHA or a `vX.Y.Z` tag.
 5. CPPD-SCAN-001 stays open. The Ubuntu pin is only in `docker/ci-cpp-opencv/Dockerfile`. Do not leave 24.04. Do not retag v6.3.0 through v6.3.2.
 6. Library callers pass `run_ios: false`. iOS is a recorded `CPP-BUILD-010` deviation.
 7. The weekly token audit passes the three read tokens. `SCORECARD_TOKEN` is not set. Expiries were confirmed on 2026-10-23.
@@ -191,6 +192,7 @@ gitconfig under `RUNNER_TEMP`.
 
 ## Recent history
 
+- 2026-12-22: **v6.14.0** checks `scripts_ref` before the scripts checkout and accepts only a full SHA or a release tag (CI-034, CPPD-REFGUARD-001). cpp-fuzz passes step outcomes through `env:` (CI-037). No image publish.
 - 2026-12-22: **v6.13.0** adds `abi_check`, `abi_baseline_ref` and `abi_library` to cpp-quality (`scripts/run-abidiff.sh`, strict CPP-API-011: any ABI change is a finding) and pins the 6.12.0 digest everywhere. No image publish.
 - 2026-12-22: **v6.12.0** adds `run_tsan` (cpp-dynamic), `include_cleaner` (cpp-quality) and `property_test_label` (cpp-tests), each with a fixture pair in the self-CI `fixtures` job, and publishes ci-cpp 6.12.0 with abidiff only (no python3-git). cosign verified.
 - 2026-12-22: **v6.11.1** writes the 6.11.0 digests into the reusables and docs, moves ci-lint and ci-supply-chain to the commondevops v6.29.0 digests, and turns on `verify_signature` for the six rescans.
@@ -319,4 +321,4 @@ gitconfig under `RUNNER_TEMP`.
 
 *Last updated: 2026-11-07 — vcpkg is not on the host PATH, so local cpp-registry verify stopped.*
 
-*Last updated: 2026-12-22 — v6.12.0 and v6.13.0: the CPPD-TOOLS-001 inputs, fixture pairs and abidiff.*
+*Last updated: 2026-12-22 — v6.14.0: the scripts_ref guard. Earlier: v6.12.0 and v6.13.0, the CPPD-TOOLS-001 inputs, fixture pairs and abidiff.*
