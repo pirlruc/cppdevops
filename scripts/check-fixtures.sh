@@ -224,13 +224,17 @@ trap 'if [ -n "${container}" ]; then docker rm -f "${container}" >/dev/null 2>&1
 trap 'exit 130' INT TERM
 
 # The image runs as uid 1000. A checkout that another uid owns, such as a
-# CI runner's, would refuse the case's build directories, so open each
-# fixture folder to it first. A local checkout as uid 1000 is left alone.
-if [ "$(id -u)" -ne 1000 ]; then
-	for tool in ${tools}; do
-		chmod -R a+rwX "${root}/fixtures/${tool}"
-	done
-fi
+# CI runner's, would refuse the case's build directories, so open what
+# this uid owns to it. Files a case wrote already belong to uid 1000 and
+# this uid may not change them. A local checkout as uid 1000 is left alone.
+open_to_cases() {
+	if [ "$(id -u)" -ne 1000 ]; then
+		find "$1" -user "$(id -u)" -exec chmod a+rwX {} +
+	fi
+}
+for tool in ${tools}; do
+	open_to_cases "${root}/fixtures/${tool}"
+done
 
 status=0
 for tool in ${tools}; do
@@ -242,9 +246,7 @@ for tool in ${tools}; do
 		if [ "${tool}" = "rapidcheck" ]; then
 			mkdir -p "${cache}"
 			# The same uid 1000 writes the binary cache and the downloads.
-			if [ "$(id -u)" -ne 1000 ]; then
-				chmod -R a+rwX "${cache}"
-			fi
+			open_to_cases "${cache}"
 			set -- "$@" -v "${cache}:/vcpkg-cache"
 		fi
 		set -- "$@" "${image}" sh /work/scripts/check-fixtures.sh --in-container "${tool}" "${kase}"
