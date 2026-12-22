@@ -158,7 +158,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
 
 ## Suggested next work
 
-1. Refresh the bases (Dependabot #245 and the ci-cpp-opencv ubuntu digest from 2026-12-14) and publish before 2027-01-13, so the 2027-01-20 scheduled rebuild passes the DOCKER-BUILD-006 age gate. T8 (Benchmark) starts when the guardrails profile has the delta key.
+1. CPPD-BASEAGE-001: between 2027-01-06 and 2027-01-15, pin bases created on or after 2026-12-21 (take #245's changes), build and scan locally, publish and write the digests back, so the 2027-01-20 scheduled rebuild passes the DOCKER-BUILD-006 age gate. On 2026-12-22 no newer base existed: DHI python 2026-12-12, ubuntu 24.04 2026-12-14. #245 now fails `image-guard` by design. T8 (Benchmark) starts when the guardrails profile has the delta key.
 2. CPPD-HDRTIDY-001: a header-only library still skips clang-tidy, because configure with tests off writes no translation unit.
 3. The first caller that turns on `abi_check` is the first real run of the baseline worktree, the two builds and the report upload. Self-CI has no tagged library. Watch that run.
 4. CPPD-REQUIRED-001-T2 (caller harness case file) needs containerdevops read access to the private ci-cpp and ci-cpp-opencv packages.
