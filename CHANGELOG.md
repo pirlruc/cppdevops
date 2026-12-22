@@ -11,7 +11,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - `cpp-quality.yml` accepts `include_cleaner` (default `false`). It adds `misc-include-cleaner` to the existing clang-tidy run and treats its findings as errors (CPP-LINT-005). The job fails closed when clang-tidy lacks the check or the configure step wrote no `compile_commands.json`, so a header-only library cannot turn it on.
 - `cpp-tests.yml` accepts `property_test_label` (default empty). The job fails closed when no test carries that CTest label, or when one of them does not fix its RapidCheck seed through `RC_PARAMS` (CPP-TEST-008, CPP-TEST-009).
 - Self-CI runs each `fixtures/<tool>` pass and fail pair in the default ci-cpp image (`scripts/check-fixtures.sh`).
-- ci-cpp Debian ships abidiff from libabigail 2.6 (`abigail-tools`), for the ABI check of CPP-API-011. The Alpine variant and ci-cpp-opencv do not have it (CPPD-TOOLS-001).
+- ci-cpp Debian ships abidiff from libabigail 2.6, for the ABI check of CPP-API-011. Only the `abidiff` binary is copied from `abigail-tools`, without the Python modules its other tools need. The Alpine variant and ci-cpp-opencv do not have it (CPPD-TOOLS-001).
+
+### Fixed
+
+- The ci-cpp Debian build left the downloaded `libclang-rt-18-dev` package (3.5 MB) in `/`, because the cleanup removed it from `/tmp`. The download now runs in `/tmp`, and the structure test fails on any `.deb` left near the root.
 
 ## [6.11.1] - 2026-12-22
 
