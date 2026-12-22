@@ -166,7 +166,7 @@ jobs:
           IMAGE: ${{ steps.image.outputs.image }}
         run: |
           set -euo pipefail
-          sh scripts/check-fixtures.sh --image "${IMAGE}" tsan include-cleaner lint-units rapidcheck abi
+          sh scripts/check-fixtures.sh --image "${IMAGE}" tsan include-cleaner lint-units lint-modules rapidcheck abi
 
   # Dependabot gets no secrets, so ci-cpp-image.yml skips its pull requests.
   # A Dependabot change to docker/ fails here until a maintainer takes it into a

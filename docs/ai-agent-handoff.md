@@ -76,6 +76,7 @@ Contract reference: [`docs/workflows.md`](workflows.md).
 ## Commands
 
 ```bash
+python3 <commondevops>/scripts/caller_harness.py push --source pirlruc/cppdevops --root . --repository pirlruc/containerdevops
 docker build -t ci-cpp:debian-local docker/ci-cpp
 docker build -f docker/ci-cpp/Dockerfile.alpine -t ci-cpp:alpine-local docker/ci-cpp
 docker build -t ci-cpp-opencv:local docker/ci-cpp-opencv
@@ -111,7 +112,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
 - Coverage counts `include|src` and `modules/*/include|src`. If the image has gcovr but no `llvm-cov` or `gcov`, and the job is root, `check-coverage.sh` installs `llvm-18`.
 - `cpp-codeql` `vcpkg_max_concurrency` is empty by default. heimdallcv sets `1` because a traced Ceres build on `ubuntu-24.04` exited 137.
 - `cpp-release.yml` grants `attestations: write` because `common-release.yml` requests it. `cpp-infra.yml` and `cpp-security.yml` forward `secrets.checkout_token` into commondevops.
-- cppcheck and clang-tidy read one list from `scripts/lint-units.sh list` (`include/` and `src/`). clang-tidy reports on a `.tpp` only through the header that includes it, and only when `HeaderFilterRegex` matches the `.tpp` path. `lint-units.sh check-templates` reads the regex with `clang-tidy --dump-config` and fails CPP-LINT-005 otherwise. Callers whose regex ends in `\.hpp$` fail from v6.15.0 (stricter).
+- clang-format, cpplint, clang-tidy, cppcheck and lizard read `scripts/lint-units.sh` (`include/`, `src/`, and both under each `modules/*/`; `find` does not follow the links of a modular `include/`). An empty list fails (CI-035). heimdallcv is the first caller with module folders: on its first run with v6.16.0 it gets 19 unformatted files, 28 cpplint errors, 64 cppcheck findings and 4 lizard warnings, plus clang-tidy (not measured locally). clang-tidy reports on a `.tpp` only through the header that includes it, and only when `HeaderFilterRegex` matches the `.tpp` path. `lint-units.sh check-templates` reads the regex with `clang-tidy --dump-config` and fails CPP-LINT-002 otherwise. Callers whose regex ends in `\.hpp$` fail from v6.15.0 (stricter).
 - `cppdevops-security.yml` `registry` runs the containerdevops sweep on ci-cpp and ci-cpp-opencv in list mode. It needs `packages: write` even to list. Never pass `delete: true` without approval.
 - `cpp-devcontainer` pins containerdevops `0be6d42`. That revision downloads the public script archive for a Dependabot pull request. The older pin skipped the checkout and hadolint never started.
 
@@ -161,14 +162,13 @@ python3 .github/scaffold/scripts/issues-sync.py \
 1. CPPD-BASEAGE-001: between 2027-01-06 and 2027-01-15, pin bases created on or after 2026-12-21 (take #245's changes), build and scan locally, publish and write the digests back, so the 2027-01-20 scheduled rebuild passes the DOCKER-BUILD-006 age gate. On 2026-12-22 no newer base existed: DHI python 2026-12-12, ubuntu 24.04 2026-12-14. #245 now fails `image-guard` by design. T8 (Benchmark) starts when the guardrails profile has the delta key.
 2. CPPD-HDRTIDY-001: a header-only library still skips clang-tidy, because configure with tests off writes no translation unit.
 3. The first caller that turns on `abi_check` is the first real run of the baseline worktree, the two builds and the report upload. Self-CI has no tagged library. Watch that run.
-4. CPPD-REQUIRED-001-T2 (caller harness case file) needs containerdevops read access to the private ci-cpp and ci-cpp-opencv packages.
-5. Callers move to v6.15.0 (CPPDEVOPS-001 is filed in each of the nine libraries) to get `run_tsan`, `include_cleaner`, `property_test_label` and `abi_check`. A caller whose `HeaderFilterRegex` matches only `.hpp` adds `tpp` first: mimir-cpp and edda-cpp fail without it. Each is off by default. `scripts_ref` must be a full SHA or a `vX.Y.Z` tag.
-6. CPPD-SCAN-001 stays open. The Ubuntu pin is only in `docker/ci-cpp-opencv/Dockerfile`. Do not leave 24.04. Do not retag v6.3.0 through v6.3.2.
-7. Library callers pass `run_ios: false`. iOS is a recorded `CPP-BUILD-010` deviation.
-8. The weekly token audit passes the three read tokens. `SCORECARD_TOKEN` is not set. Expiries were confirmed on 2026-10-23.
-9. Hub Overviews for the four images update on a push to `main` when `docs/docker-hub*.md` changes, and on `workflow_dispatch`. That calls [container-hub-description](https://github.com/pirlruc/containerdevops/blob/6.3.0/.github/workflows/container-hub-description.yml) and does not republish images.
-10. CPPD-PRIV-001 is done. The reusable C++ jobs already set `container.credentials`. Scorecard alerts 298, 308, and 300 were dismissed under CI-042 (review 2026-12-31). Alerts on jobs that also hold `packages: write`, `actions: write`, or `id-token: write` stay open.
-11. CPPD-PKG-001 is open. Before any library leaves `c4309e56`, add bifrost-cpp, bor-cpp, draupnir-cpp, edda-cpp, heimdallcv, mimir-cpp, mjolnir-cpp, nornir-cpp, and runa-cpp to the private `ci-lint` and `ci-supply-chain` allow lists. Those pins do not pull the packages today. `ci-iac` has no library caller.
+4. Callers move to v6.15.0 (CPPDEVOPS-001 is filed in each of the nine libraries) to get `run_tsan`, `include_cleaner`, `property_test_label` and `abi_check`. A caller whose `HeaderFilterRegex` matches only `.hpp` adds `tpp` first: mimir-cpp and edda-cpp fail without it. Each is off by default. `scripts_ref` must be a full SHA or a `vX.Y.Z` tag.
+5. CPPD-SCAN-001 stays open. The Ubuntu pin is only in `docker/ci-cpp-opencv/Dockerfile`. Do not leave 24.04. Do not retag v6.3.0 through v6.3.2.
+6. Library callers pass `run_ios: false`. iOS is a recorded `CPP-BUILD-010` deviation.
+7. The weekly token audit passes the three read tokens. `SCORECARD_TOKEN` is not set. Expiries were confirmed on 2026-10-23.
+8. Hub Overviews for the four images update on a push to `main` when `docs/docker-hub*.md` changes, and on `workflow_dispatch`. That calls [container-hub-description](https://github.com/pirlruc/containerdevops/blob/6.3.0/.github/workflows/container-hub-description.yml) and does not republish images.
+9. CPPD-PRIV-001 is done. The reusable C++ jobs already set `container.credentials`. Scorecard alerts 298, 308, and 300 were dismissed under CI-042 (review 2026-12-31). Alerts on jobs that also hold `packages: write`, `actions: write`, or `id-token: write` stay open.
+10. CPPD-PKG-001 is open. Before any library leaves `c4309e56`, add bifrost-cpp, bor-cpp, draupnir-cpp, edda-cpp, heimdallcv, mimir-cpp, mjolnir-cpp, nornir-cpp, and runa-cpp to the private `ci-lint` and `ci-supply-chain` allow lists. Those pins do not pull the packages today. `ci-iac` has no library caller.
 
 ## vcpkg
 
@@ -196,6 +196,8 @@ gitconfig under `RUNNER_TEMP`.
 
 ## Recent history
 
+- 2026-12-22: CPPD-REQUIRED-001-T2: `fixtures/harness/cases.yml`; the first push from containerdevops (run 51081817604) passed, each fail case on its own finding.
+- 2026-12-22: `feature-lint-modules`: every static check of cpp-quality reads the module folders, and an empty list fails (CPPD-MODLINT-001, stricter). Before, heimdallcv's 103 module files were never linted.
 - 2026-12-22: **v6.15.0** (`feature-wave15-tools`) gives cppcheck and clang-tidy one unit list and fails a `.tpp` that `HeaderFilterRegex` misses (CPPD-TOOLS-001-T9, stricter), adds the image guard (CPPD-IMGGUARD-001) and the registry sweep in list mode, and pins commondevops v6.30.0 and containerdevops 6.25.0. No image publish.
 - 2026-12-22: **v6.14.0** checks `scripts_ref` before the scripts checkout and accepts only a full SHA or a release tag (CI-034, CPPD-REFGUARD-001). cpp-fuzz passes step outcomes through `env:` (CI-037). No image publish.
 - 2026-12-22: **v6.13.0** adds `abi_check`, `abi_baseline_ref` and `abi_library` to cpp-quality (`scripts/run-abidiff.sh`, strict CPP-API-011: any ABI change is a finding) and pins the 6.12.0 digest everywhere. No image publish.

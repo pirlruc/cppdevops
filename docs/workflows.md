@@ -36,6 +36,13 @@ Thresholds for C++ gates come from
 
 clang-format, cpplint, clang-tidy, cppcheck, lizard, Metrix++.
 
+Every check reads the folders that `scripts/lint-units.sh dirs` prints:
+`include/`, `src/`, and `include/` and `src/` of each `modules/*/`. Links are
+not followed, so a modular library whose `include/` links into `modules/` is
+checked once, from `modules/`. A library with no `*.cpp`, `*.hpp` or `*.h` in
+those folders fails (CI-035). Metrix++ reads the `paths` of `.metrixpp.yml`
+when it names any.
+
 | Input | Default | Notes |
 |-------|---------|-------|
 | `library_path` | required | |

@@ -1,4 +1,4 @@
-# lint-units fixture (CPP-LINT-005). include/fx/twice.tpp is a template body that
+# lint-units fixture (CPP-LINT-002). include/fx/twice.tpp is a template body that
 # twice.hpp includes. pass lets clang-tidy report on it; fail filters it out.
 cmake_minimum_required(VERSION 3.25)
 project(fx_lint_units VERSION 1.0.0 LANGUAGES CXX)
