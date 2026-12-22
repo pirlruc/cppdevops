@@ -6,7 +6,7 @@
 |-------|-------|
 | **Folder** | cppdevops |
 | **Remote** | <https://github.com/pirlruc/cppdevops> |
-| **Branch** | `main`. Published tip is **v6.10.0** after this release. Guardrails 1.23.0, scaffold 1.23.0, commondevops v6.29.0 (`a67a2a7`). Image workflows still pin containerdevops 6.8.0 (`ae9dbee`) until the image pipeline move (CPPD-WAVE6-001-T1). Hub updates `ci-cpp` and `ci-cpp-opencv` only. |
+| **Branch** | `main`. Published tip is **v6.10.0** after this release. Guardrails 1.23.0, scaffold 1.23.0, commondevops v6.29.0 (`a67a2a7`). Every containerdevops pin is 6.24.1 (`451d04d`). `ci-cpp-image.yml` calls `container-image-pipeline` once per image name. v6.11.1 writes back the new digests and turns on `verify_signature` (CPPD-WAVE6-001-T3). Hub updates `ci-cpp` and `ci-cpp-opencv` only. |
 | **Role** | Reusable GitHub Actions workflows + C++ library bootstrap templates/scripts + `ci-cpp` image |
 | **Type** | CI infrastructure (not a C++ library) |
 
@@ -44,7 +44,7 @@ Contract reference: [`docs/workflows.md`](workflows.md).
 | `docs/guardrails` | tag **1.23.0** → `dbf920f7bdf22f763221895a05be995aa1bb6bc5` |
 | `.github/scaffold` | tag **1.23.0** → `6147210a9d803e4d94833f325843cd50dc27fa9b` |
 | commondevops `uses:` and `scripts_ref` | **v6.29.0** `a67a2a71f9af7da3cea06e3ed1aed2aa25925a44`, one pin everywhere (CI-034) |
-| containerdevops `uses:` | **6.8.0** `ae9dbee9e4537bd3a0b533de3bad011cb44b201e` (image build, hub description, devcontainer). Moves with the image pipeline |
+| containerdevops `uses:` | **6.24.1** `451d04db5207cde496fc0f8737f934a21fc9e5d5` (image pipeline, hub description, devcontainer) |
 | Published images | The digests are in the "Image digests" sections of the newest GitHub Release. The scheduled rescans read them from there. Reusable defaults pin the 6.8.0 `linux/amd64` manifests |
 
 ## Delivery status
@@ -272,6 +272,8 @@ gitconfig under `RUNNER_TEMP`.
 - 2026-11-03: Image consolidation on `feature-image-consolidation`. vcpkg folds into Debian and Alpine `ci-cpp`. `ci-cpp-opencv` gains a uv venv and llvm-cov. `ci-cpp-ubuntu` and `ci-cpp-vcpkg` directories are removed. Do not merge PRs #174 or #169. Do not `workflow_dispatch` with `publish: true`. Publish happens from the 6.4.0 release event. v6.4.1 is the later digest write-back and must not republish.
 
 - 2026-11-03: v6.4.0 published the folded images. v6.4.1 records the linux/amd64 manifests and does not republish. Debian `sha256:3f477649…`, Alpine `sha256:817f7935…`, OpenCV `sha256:5c603b88…`.
+
+*Last updated: 2026-12-22 — `ci-cpp-image.yml` moved to the containerdevops image pipeline (6.24.1). A release publishes an image only when its folder changed since the last tag that published it. ci-cpp-opencv pins dpkg, login and passwd above the Ubuntu base.*
 
 *Last updated: 2026-12-02 — `cpp-codeql` accepts `vcpkg_max_concurrency`. v6.9.0 remains the published tag.*
 

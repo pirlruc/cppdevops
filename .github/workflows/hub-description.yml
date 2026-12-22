@@ -1,5 +1,5 @@
 # Push C++ image Docker Hub Overviews without rebuilding the images.
-# The called workflow is containerdevops 6.8.0.
+# The called workflow is containerdevops 6.24.1.
 # Push to main when a Hub page changes. A release event republishes images.
 # ci-cpp-ubuntu and ci-cpp-vcpkg have no Docker Hub repository.
 
@@ -24,7 +24,7 @@ jobs:
   ci-cpp:
     permissions:
       contents: read
-    uses: pirlruc/containerdevops/.github/workflows/container-hub-description.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
+    uses: pirlruc/containerdevops/.github/workflows/container-hub-description.yml@451d04db5207cde496fc0f8737f934a21fc9e5d5 # 6.24.1
     with:
       dockerhub_image: pirlruc/ci-cpp
       dockerhub_readme: docs/docker-hub-ci-cpp.md
@@ -37,7 +37,7 @@ jobs:
   ci-cpp-opencv:
     permissions:
       contents: read
-    uses: pirlruc/containerdevops/.github/workflows/container-hub-description.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e # 6.8.0
+    uses: pirlruc/containerdevops/.github/workflows/container-hub-description.yml@451d04db5207cde496fc0f8737f934a21fc9e5d5 # 6.24.1
     with:
       dockerhub_image: pirlruc/ci-cpp-opencv
       dockerhub_readme: docs/docker-hub-ci-cpp-opencv.md

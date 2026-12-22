@@ -1593,7 +1593,7 @@ milestones:
           verification:
             - rg -n "inputs.runs_on" .github/workflows/cpp-registry-verify.yml
     - id: CPPD-BASE-001
-      status: open
+      status: done
       title: Rebuild the C++ images when a newer base clears the OS alerts
       decision: >-
         In the context of the published v6.9.0 images, facing fixable
@@ -1620,7 +1620,7 @@ milestones:
         - DOCKER-BUILD-003
       tasks:
         - id: CPPD-BASE-001-T1
-          status: open
+          status: done
           title: Move the bases and republish the images that scan clean
           instructions:
             files:
@@ -1835,7 +1835,7 @@ milestones:
         - SC-SIGN-002
       tasks:
         - id: CPPD-WAVE6-001-T1
-          status: open
+          status: done
           title: Collapse reusable workflow pins and literal scripts_ref values to the current releases
           instructions:
             files:
@@ -1861,7 +1861,7 @@ milestones:
             - CI-034
             - CI-018
         - id: CPPD-WAVE6-001-T2
-          status: open
+          status: done
           title: Remove deprecated scripts_ref from ci-cpp-image release-digests and verify per-image sections
           instructions:
             files:
@@ -1900,7 +1900,7 @@ milestones:
             - SC-SIGN-002
             - CI-062
     - id: CPPD-PUBSAFE-001
-      status: open
+      status: done
       title: Sign scheduled rebuilds and keep published manifests
       decision: In the context of the C++ images that a schedule rebuilds, facing a signature that depends
         on an event field and a cleanup that can delete a published manifest, we decided to pin containerdevops
@@ -1921,7 +1921,7 @@ milestones:
       - CI-034
       tasks:
       - id: CPPD-PUBSAFE-001-T1
-        status: open
+        status: done
         title: Read the visibility in one job and move the pins
         instructions:
           files:
