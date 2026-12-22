@@ -36,7 +36,7 @@ on:
         description: Image for the tests job. Default is ci-cpp, which includes vcpkg from 6.8.0. Callers on 6.3.0 still pass ci-cpp-vcpkg.
         required: false
         type: string
-        default: ghcr.io/pirlruc/ci-cpp@sha256:4cc3336ec0ab752c27ead41815aa2f09f565756bbe638ac2d3cd9c7d59dd37b4
+        default: ghcr.io/pirlruc/ci-cpp@sha256:d46488262b44a9b14b233c25c408a8f54c1a5c7aa26cc3f12472d7c6807c0571
       use_vcpkg:
         description: Run vcpkg manifest mode with a files binary cache. The image must set VCPKG_ROOT.
         required: false
