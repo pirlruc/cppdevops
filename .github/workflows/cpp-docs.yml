@@ -75,7 +75,7 @@ jobs:
   docs:
     runs-on: ${{ fromJSON(inputs.runs_on) }}
     container:
-      image: ghcr.io/pirlruc/ci-cpp@sha256:c9d3e625d9f3d5ecf1eac673309a232b3db85854bc5a29ecdab63daf553851c6
+      image: ghcr.io/pirlruc/ci-cpp@sha256:4cc3336ec0ab752c27ead41815aa2f09f565756bbe638ac2d3cd9c7d59dd37b4
       credentials:
         username: ${{ inputs.container_username || github.actor }}
         password: ${{ secrets.container_token || secrets.GITHUB_TOKEN }}

@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- Self-CI and local CI run the `abi` fixture pair: abidiff of a base install against an added function passes, and against a changed struct layout fails (CPP-API-011).
+
+### Changed
+
+- The reusables default to the ci-cpp 6.12.0 `linux/amd64` manifest `sha256:4cc3336e…`, which ships abidiff (CPPD-TOOLS-001-T6). The Hub and Packages pages list 6.12.0 and keep 6.11.0 as the previous release.
+
 ## [6.12.0] - 2026-12-22
 
 ### Added

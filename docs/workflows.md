@@ -44,7 +44,7 @@ clang-format, cpplint, clang-tidy, cppcheck, lizard, Metrix++.
 
 Numeric gates (CCN, coverage) come from `scripts/cpp.profile.thresholds.yml`
 (CI-021/022). Job runs in
-`container: ghcr.io/pirlruc/ci-cpp@sha256:c9d3e625d9f3d5ecf1eac673309a232b3db85854bc5a29ecdab63daf553851c6`
+`container: ghcr.io/pirlruc/ci-cpp@sha256:4cc3336ec0ab752c27ead41815aa2f09f565756bbe638ac2d3cd9c7d59dd37b4`
 (same digest on `cpp-tests`, `cpp-docs`, `cpp-dynamic`, `cpp-codeql`,
 `cpp-fuzz`, and the published rescan). The package is private, so those
 jobs set `packages: read` and `container.credentials`.
@@ -217,7 +217,7 @@ jobs skip Dependabot (CI-024). The token-free `pins` job still runs.
 Weekly Wednesday 06:17 UTC (staggered vs commondevops Mon / containerdevops Tue)
 plus `workflow_dispatch`. Secrets/SAST + supply-chain via commondevops; published
 `ci-cpp` rescan via containerdevops at the same digest as reusable workflow
-`container:` pins (`ghcr.io/pirlruc/ci-cpp@sha256:c9d3e625…`, not `:latest`).
+`container:` pins (`ghcr.io/pirlruc/ci-cpp@sha256:4cc3336e…`, not `:latest`).
 
 ---
 
