@@ -13,6 +13,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 - `ci-cpp-image.yml` calls the containerdevops image pipeline (6.24.1) once per image name. Each pipeline reads the repository visibility from the API, so a scheduled rebuild is signed too, and uses the 6.24.1 handoff cleanup, which keeps a manifest that a published tag points to (CPPD-PUBSAFE-001). The release keeps one "Image digests" section per image (CPPD-WAVE6-001-T2).
 - `cpp-devcontainer.yml` and `hub-description.yml` call containerdevops 6.24.1. Every containerdevops pin is 6.24.1 (CPPD-WAVE6-001-T1). `cpp-devcontainer` passes its `concurrency_suffix` on.
+- ci-cpp Debian pins curl 8.14.1-2+deb13u7+dhi5. The DHI repository replaced dhi4, and the base already ships the matching libcurl.
 - ci-cpp-opencv pins dpkg 1.22.6ubuntu6.7, and login and passwd 1:4.13+dfsg1-4ubuntu3.4 through `docker/ci-cpp-opencv/apt-pins.txt`. The newest Ubuntu 24.04 base still ships the versions with fixes available (CPPD-BASE-001). The two shadow pins sit in a file because dockle reads `passwd=<version>` in a RUN line as a stored credential (CIS-DI-0010).
 
 ## [6.10.0] - 2026-12-22
