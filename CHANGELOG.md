@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.17.0] - 2026-12-22
+
+Workflow release: no image is republished. Two header-only callers have findings that the new clang-tidy run reports; each has an issue to fix them before it moves to this release.
+
 ### Changed (stricter)
 
 - `scripts/gate-aggregate.sh`, which collects the steps of cpp-quality, cpp-codeql, cpp-dynamic, cpp-tests and cpp-fuzz, counted a cancelled step as passed. A step that did not finish is now a finding, as in commondevops (CI-035). `scripts/check-gate-aggregate.sh` holds the cases and runs in the `pins` job and in local CI.
