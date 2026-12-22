@@ -1,3 +1,6 @@
 
 __pycache__/
 *.pyc
+
+# Fixture build output (scripts/check-fixtures.sh)
+fixtures/**/build*/

@@ -1,0 +1,174 @@
+#!/bin/sh
+# Run each fixtures/<tool> pass and fail case inside a ci-cpp image.
+#
+# Usage: sh scripts/check-fixtures.sh --image IMAGE [tool...]
+#   tool: tsan (default)
+#
+# A pass case must exit 0. A fail case must fail for its one known
+# reason: the check exits non-zero and prints that tool's finding. A
+# configure or build error, or a fail case that fails for another
+# reason, counts as a wrong result. Exit 0 only when every case is right.
+#
+# Each case runs in its own container as uid 1000 with the repository at
+# /work. The image is never pulled.
+#
+# Build output goes under fixtures/**/build*/, which .gitignore covers.
+set -eu
+
+ALL_TOOLS="tsan"
+
+usage() {
+	echo "usage: sh scripts/check-fixtures.sh --image IMAGE [tool...]" >&2
+	echo "tools: ${ALL_TOOLS}" >&2
+	exit 2
+}
+
+# ---------------------------------------------------------------------
+# In-container side. Exit 0: the check passed. Exit 1: the check failed
+# with the expected finding. Exit 2: anything else.
+# ---------------------------------------------------------------------
+
+LOG=""
+
+result() {
+	echo "fixture-result: $*"
+}
+
+# Run a setup step. A failure is never the expected finding.
+step() {
+	echo "+ $*" >>"${LOG}"
+	if ! "$@" >>"${LOG}" 2>&1; then
+		tail -n 40 "${LOG}"
+		result "setup step failed: $1"
+		exit 2
+	fi
+}
+
+# Run the checked command. Sets MEASURED to its exit code.
+measure() {
+	echo "+ $*" >>"${LOG}"
+	MEASURED=0
+	"$@" >>"${LOG}" 2>&1 || MEASURED=$?
+}
+
+# Map MEASURED to 0, 1 or 2. $1 is the text a real finding prints.
+verdict() {
+	if [ "${MEASURED}" -eq 0 ]; then
+		result "check exit 0"
+		exit 0
+	fi
+	if grep -qF -- "$1" "${LOG}"; then
+		result "check exit ${MEASURED}, found '$1'"
+		exit 1
+	fi
+	tail -n 40 "${LOG}"
+	result "check exit ${MEASURED} without '$1'"
+	exit 2
+}
+
+fresh_build_dir() {
+	rm -rf "$1"
+	mkdir -p "$1"
+	LOG="$1/check.log"
+	: >"${LOG}"
+}
+
+# CPP-DYN-004: the fixture's ci-tsan preset (clang, libc++, Debug,
+# -fsanitize=thread), halting on the first report.
+case_tsan() {
+	cd "/work/fixtures/tsan/$1"
+	fresh_build_dir build-tsan
+	step sh /work/scripts/cmake-ci.sh --preset ci-tsan \
+		-DPIRLRUC_WITH_TESTS=ON \
+		-DFX_BUILD_TESTS=ON
+	step cmake --build build-tsan -j
+	measure env TSAN_OPTIONS=halt_on_error=1 \
+		ctest --test-dir build-tsan --output-on-failure --no-tests=error
+	verdict "WARNING: ThreadSanitizer: data race"
+}
+
+in_container() {
+	tool="$1"
+	kase="$2"
+	case "${tool}" in
+	tsan) case_tsan "${kase}" ;;
+	*)
+		result "unknown tool ${tool}"
+		exit 2
+		;;
+	esac
+}
+
+if [ "${1:-}" = "--in-container" ]; then
+	[ $# -eq 3 ] || usage
+	in_container "$2" "$3"
+fi
+
+# ---------------------------------------------------------------------
+# Host side.
+# ---------------------------------------------------------------------
+
+image=""
+tools=""
+while [ $# -gt 0 ]; do
+	case "$1" in
+	--image)
+		[ $# -ge 2 ] || usage
+		image="$2"
+		shift 2
+		;;
+	-h | --help) usage ;;
+	tsan)
+		tools="${tools} $1"
+		shift
+		;;
+	*)
+		echo "unknown argument: $1" >&2
+		usage
+		;;
+	esac
+done
+[ -n "${image}" ] || usage
+[ -n "${tools}" ] || tools="${ALL_TOOLS}"
+
+if ! docker image inspect "${image}" >/dev/null 2>&1; then
+	echo "image ${image} is not present locally; this script never pulls" >&2
+	exit 2
+fi
+
+root="$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd -P)"
+logs="${root}/fixtures/build-check"
+mkdir -p "${logs}"
+
+# Remove the running case container if the script stops early.
+container=""
+trap 'if [ -n "${container}" ]; then docker rm -f "${container}" >/dev/null 2>&1 || true; fi' EXIT
+trap 'exit 130' INT TERM
+
+status=0
+for tool in ${tools}; do
+	for kase in pass fail; do
+		container="fx-check-$$-${tool}-${kase}"
+		log="${logs}/${tool}-${kase}.log"
+		set -- docker run --rm --pull never --name "${container}" --network host \
+			--user 1000:1000 -v "${root}:/work" -w /work
+		set -- "$@" "${image}" sh /work/scripts/check-fixtures.sh --in-container "${tool}" "${kase}"
+		rc=0
+		"$@" >"${log}" 2>&1 || rc=$?
+		container=""
+		want=0
+		[ "${kase}" = "fail" ] && want=1
+		reason="$(grep '^fixture-result: ' "${log}" | tail -n 1 | sed 's/^fixture-result: //')"
+		[ -n "${reason}" ] || reason="no result line; see ${log}"
+		if [ "${rc}" -eq "${want}" ]; then
+			verdict_word="ok"
+		else
+			verdict_word="WRONG"
+			status=1
+			reason="${reason}; log ${log}"
+		fi
+		printf '%-5s %-22s expect %-4s exit %s: %s\n' \
+			"${verdict_word}" "${tool}/${kase}" "${kase}" "${rc}" "${reason}"
+	done
+done
+exit "${status}"
