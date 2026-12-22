@@ -86,8 +86,10 @@ RUN apt-get update \
  && ln -sf /usr/bin/llvm-cov-18 /usr/local/bin/llvm-cov \
  && ln -sf /usr/bin/llvm-profdata-18 /usr/local/bin/llvm-profdata \
  && ln -sf /usr/bin/llvm-symbolizer-18 /usr/local/bin/llvm-symbolizer \
- && if ! id -u 1000 >/dev/null 2>&1; then \
+ && if ! awk -F: '$3 == 1000 { found = 1 } END { exit !found }' /etc/passwd; then \
       printf 'ci:x:1000:1000::/home/ci:/bin/sh\n' >> /etc/passwd; \
+    fi \
+ && if ! awk -F: '$3 == 1000 { found = 1 } END { exit !found }' /etc/group; then \
       printf 'ci:x:1000:\n' >> /etc/group; \
     fi \
  && mkdir -p /home/ci /workspace \

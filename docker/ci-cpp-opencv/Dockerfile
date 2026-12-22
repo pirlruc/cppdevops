@@ -158,8 +158,11 @@ COPY triplets/ /opt/vcpkg-triplets/
 COPY vcpkg-overlays/ /opt/vcpkg-overlays/
 
 RUN ldconfig \
- && if ! id -u 1000 >/dev/null 2>&1; then \
-      useradd --uid 1000 --create-home --shell /bin/bash ci; \
+ && if ! awk -F: '$3 == 1000 { found = 1 } END { exit !found }' /etc/group; then \
+      groupadd --gid 1000 ci; \
+    fi \
+ && if ! awk -F: '$3 == 1000 { found = 1 } END { exit !found }' /etc/passwd; then \
+      useradd --uid 1000 --gid 1000 --create-home --shell /bin/bash ci; \
     fi \
  && mkdir -p /workspace /vcpkg-cache \
  && chown -R 1000:1000 /workspace /vcpkg-cache /opt/vcpkg-triplets /opt/vcpkg-overlays \

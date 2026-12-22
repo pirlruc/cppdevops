@@ -66,8 +66,10 @@ RUN apk add --no-cache \
  && ln -sf /usr/bin/llvm20-profdata /usr/local/bin/llvm-profdata \
  && ln -sf /usr/bin/llvm20-symbolizer /usr/local/bin/llvm-symbolizer \
  && ln -sf /usr/lib/ninja-build/bin/ninja /usr/local/bin/ninja \
- && if ! id -u 1000 >/dev/null 2>&1; then \
+ && if ! awk -F: '$3 == 1000 { found = 1 } END { exit !found }' /etc/passwd; then \
       printf 'ci:x:1000:1000::/home/ci:/bin/sh\n' >> /etc/passwd; \
+    fi \
+ && if ! awk -F: '$3 == 1000 { found = 1 } END { exit !found }' /etc/group; then \
       printf 'ci:x:1000:\n' >> /etc/group; \
     fi \
  && mkdir -p /home/ci /workspace /vcpkg-cache /opt/vcpkg-triplets \

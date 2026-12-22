@@ -5,6 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+Image release: ci-cpp (Debian and Alpine) and ci-cpp-opencv are republished, because `docker/ci-cpp/` and `docker/ci-cpp-opencv/` changed. The bases are unchanged.
+
+### Fixed
+
+- The Dockerfiles created the ci user only when `id -u 1000` failed. BusyBox `id` reads 1000 as a name, so an Alpine base that already had uid 1000 would get a second passwd entry (dockle DKL-LI-0002). The Dockerfiles now look up uid and gid 1000 in `/etc/passwd` and `/etc/group`, and ci-cpp-opencv creates the group before the user. The images keep their user: `ci` in ci-cpp and `ubuntu` (uid 1000 of the Ubuntu base) in ci-cpp-opencv (CPPD-RESCANPARITY-001).
+
+### Added
+
+- Each structure test checks one passwd entry with uid 1000 and one group entry with gid 1000. An image with a second uid 1000 entry fails it.
+
 ## [6.17.0] - 2026-12-22
 
 Workflow release: no image is republished. Two header-only callers have findings that the new clang-tidy run reports; each has an issue to fix them before it moves to this release.

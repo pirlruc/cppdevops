@@ -196,6 +196,7 @@ gitconfig under `RUNNER_TEMP`.
 
 ## Recent history
 
+- 2026-12-22: `feature-ci-user-by-id`: the Dockerfiles look up uid and gid 1000 in the account files instead of `id -u` (BusyBox reads the number as a name), and the structure tests count one entry each (CPPD-RESCANPARITY-001). Republishes all three images at the next tag; the bases did not change, so CPPD-BASEAGE-001 still refreshes them in its January window.
 - 2026-12-22: **v6.17.0**: header-only libraries get clang-tidy (`scripts/header-tidy.sh`, CPPD-HDRTIDY-001), a failed configure fails clang-tidy, a cancelled step fails the aggregate, rescan parity, commondevops v6.31.0 and containerdevops 6.26.0. No image publish.
 - 2026-12-22: `feature-wave19-gates`: pins commondevops v6.31.0 and containerdevops 6.26.0, turns on `check_rescan_parity` (CPPD-RESCANPARITY-001), counts a cancelled step as a finding in `gate-aggregate.sh` (CI-035, stricter; `scripts/check-gate-aggregate.sh` holds the cases), re-vendors the suppression checker from v6.31.0, and drops the unused `scripts/lint-doc-links.py` (`pinned_link_lint` runs the pinned linter).
 - 2026-12-22: **v6.16.0**: module folders in every static check (CPPD-MODLINT-001, stricter), the harness case file (CPPD-REQUIRED-001), CPP-LINT-002 citation. No image publish.
