@@ -1,0 +1,12 @@
+# The org template checks, on the headers of include/fx (CPP-LINT-002, CPPD-HDRTIDY-001).
+Checks: >
+  modernize-*,
+  portability-*,
+  performance-*,
+  readability-*,
+  cppcoreguidelines-*,
+  -modernize-use-trailing-return-type
+
+HeaderFilterRegex: 'include/fx/[^/]+\.hpp$'
+
+WarningsAsErrors: '*'

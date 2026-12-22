@@ -2187,7 +2187,7 @@ milestones:
         - check-fixtures.sh lint-modules gives ok for pass and fail
         - The local CI passes
     - id: CPPD-HDRTIDY-001
-      status: open
+      status: done
       title: Run clang-tidy on the headers of a header-only library
       decision: >-
         In the context of cpp-quality on a header-only library, facing a
@@ -2216,11 +2216,12 @@ milestones:
       - CI-035
       tasks:
       - id: CPPD-HDRTIDY-001-T1
-        status: open
+        status: done
         title: Lint a header-only library through generated translation units
         instructions:
           files:
           - .github/workflows/cpp-quality.yml
+          - scripts/header-tidy.sh
           - scripts/lint-units.sh
           - scripts/check-fixtures.sh
         verification:

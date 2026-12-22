@@ -9,6 +9,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 - `scripts/gate-aggregate.sh`, which collects the steps of cpp-quality, cpp-codeql, cpp-dynamic, cpp-tests and cpp-fuzz, counted a cancelled step as passed. A step that did not finish is now a finding, as in commondevops (CI-035). `scripts/check-gate-aggregate.sh` holds the cases and runs in the `pins` job and in local CI.
 - The self-CI runs commondevops `check_rescan_parity`: each weekly rescan must use the ignore file and dockle exemptions of its build (CI-047, CPPD-RESCANPARITY-001).
+- A header-only library now gets clang-tidy: `scripts/header-tidy.sh` writes one translation unit per public header, configures a small project that links the library's INTERFACE targets, and runs clang-tidy on those units. The step used to print "skipping clang-tidy" and exit 0 (CPP-LINT-002, CPPD-HDRTIDY-001). A header-only caller sees new findings on its first run.
+- A failed `Configure compile_commands` step now fails the clang-tidy step, instead of passing when the library has no `*.cpp` (CI-035).
 
 ### Changed
 
