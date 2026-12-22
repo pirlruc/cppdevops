@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.13.0] - 2026-12-22
+
 ### Added
 
 - `cpp-quality.yml` accepts `abi_check` (default `false`), `abi_baseline_ref` and `abi_library`. The job builds the previous release tag and the checkout as shared libraries and fails on any ABI change reported by abidiff (CPP-API-011, CI-035). `scripts/run-abidiff.sh` runs the comparison.
