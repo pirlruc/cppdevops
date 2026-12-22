@@ -2228,7 +2228,7 @@ milestones:
         - The header-only fixture pair gives the expected results in check-fixtures.sh
         - The local CI passes
     - id: CPPD-RESCANPARITY-001
-      status: open
+      status: done
       title: Keep the weekly rescan on the scan rules of the image build
       decision: >-
         In the context of the weekly rescans of ci-cpp and ci-cpp-opencv,
@@ -2262,7 +2262,7 @@ milestones:
       - DOCKER-LINT-005
       tasks:
       - id: CPPD-RESCANPARITY-001-T1
-        status: open
+        status: done
         title: Turn on check_rescan_parity and look the ci user up by id
         instructions:
           files:
