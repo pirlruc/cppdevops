@@ -241,6 +241,10 @@ for tool in ${tools}; do
 			--user 1000:1000 -v "${root}:/work" -w /work
 		if [ "${tool}" = "rapidcheck" ]; then
 			mkdir -p "${cache}"
+			# The same uid 1000 writes the binary cache and the downloads.
+			if [ "$(id -u)" -ne 1000 ]; then
+				chmod -R a+rwX "${cache}"
+			fi
 			set -- "$@" -v "${cache}:/vcpkg-cache"
 		fi
 		set -- "$@" "${image}" sh /work/scripts/check-fixtures.sh --in-container "${tool}" "${kase}"
