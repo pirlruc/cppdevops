@@ -14,7 +14,7 @@ bootstrap templates live in this repository.
 | `cpp-docs.yml` | Doxygen HTML and Clang AST doc coverage |
 | `cpp-security.yml` | Forwards to commondevops secrets-sast + supply-chain (CodeQL in `cpp-codeql.yml`) |
 | `cpp-codeql.yml` | CodeQL SAST (in addition to semgrep) |
-| `cpp-dynamic.yml` | ASan/UBSan + valgrind memcheck |
+| `cpp-dynamic.yml` | ASan/UBSan + valgrind memcheck, opt-in TSan |
 | `cpp-infra.yml` | Thin caller → `commondevops` `common-infra-lint.yml` |
 | `cpp-mobile-matrix.yml` | iOS / Android NDK+Xcode smoke compile (MOBILE-MECH-001) |
 

@@ -86,6 +86,11 @@ python3 .github/scaffold/scripts/issues-sync.py \
 
 ## Known pitfalls
 
+- Fixture pairs: `CPPDEVOPS_FIXTURE_IMAGE=<local ci-cpp build> sh scripts/check-ci-local.sh`, or `sh scripts/check-fixtures.sh --image IMAGE [tool...]`. The script never pulls. A fail case passes only when its check fails with that tool's finding.
+- Docker Desktop on this host does not mount paths under `/tmp`. Run container checks from a checkout under `$HOME`.
+- vcpkg in ci-cpp comes from a tarball with no `.git`, so a `vcpkg.json` with `builtin-baseline` fails at configure (`not a git repository`). The image digest pins the ports tree.
+- `vcpkg.cmake` ignores `VCPKG_DEFAULT_TRIPLET`. A manifest build needs `PreLoad.cmake` (or `-DVCPKG_TARGET_TRIPLET`) set to `x64-linux-libcxx`, or it links libstdc++ objects against libc++.
+- A new job whose `container:` comes from an input needs its own `zizmor: ignore[unpinned-images]`, which the suppression diff rejects without a deviation. The TSan steps run inside the existing `asan` job for that reason.
 - **Wednesday schedule:** The 2026-10-28 schedule run ended `startup_failure`. No Wednesday was queued after that. The workflow was disabled and enabled again at 08:23 UTC on 2026-11-24. The cron stays `17 6 * * 3`.
 - Host PATH has no `vcpkg`. `ci-cpp:debian-local` has `/opt/vcpkg/vcpkg`, and that tree has no `.git`, so `vcpkg x-ci-verify-versions` cannot read port git trees. Pointing `--vcpkg-root` at NjordLabs/cpp-registry fails because that checkout has no `scripts/vcpkg-tools.json`. Do not install vcpkg on the host.
 - Doc coverage lists headers with `os.walk(followlinks=True)` and must keep the path Clang opened. `Path.resolve()` follows an `include/` directory symlink into `modules/` and then every declaration looks private. `header_relative()` tries the opened path before the resolved path.

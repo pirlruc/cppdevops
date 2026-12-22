@@ -110,8 +110,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # One job per container keeps one unpinned-images exception per job. TSan
+  # steps run here when run_tsan is on; the check name stays asan otherwise.
   asan:
-    if: inputs.run_asan
+    if: inputs.run_asan || inputs.run_tsan
+    name: ${{ inputs.run_tsan && (inputs.run_asan && 'asan, tsan' || 'tsan') || 'asan' }}
     runs-on: ${{ fromJSON(inputs.runs_on) }}
     # Default input is a digest. Callers that override must pass a digest too.
     # zizmor: ignore[unpinned-images]
@@ -173,6 +176,7 @@ jobs:
 
       - name: Configure ASan/UBSan (ci-asan preset)
         id: configure
+        if: inputs.run_asan
         continue-on-error: true
         working-directory: ${{ inputs.library_path }}
         run: |
@@ -184,6 +188,7 @@ jobs:
 
       - name: Test under ASan/UBSan
         id: asan_test
+        if: inputs.run_asan
         continue-on-error: true
         working-directory: ${{ inputs.library_path }}
         env:
@@ -194,7 +199,7 @@ jobs:
           ctest --test-dir build-asan --output-on-failure
 
       - name: Gate — ASan
-        if: always()
+        if: ${{ !cancelled() && inputs.run_asan }}
         env:
           ADVISORY: ${{ env.ADVISORY }}
           CONFIGURE: ${{ steps.configure.outcome }}
@@ -205,74 +210,15 @@ jobs:
             configure="${CONFIGURE}" \
             asan_test="${ASAN_TEST}"
 
-  tsan:
-    if: inputs.run_tsan
-    runs-on: ${{ fromJSON(inputs.runs_on) }}
-    # Default input is a digest. Callers that override must pass a digest too.
-    # zizmor: ignore[unpinned-images]
-    container:
-      image: ${{ inputs.container_image }}
-      credentials:
-        username: ${{ inputs.container_username || github.actor }}
-        password: ${{ secrets.container_token || secrets.GITHUB_TOKEN }}
-      options: --user root
-    timeout-minutes: 45
-    permissions:
-      contents: read
-      packages: read
-    env:
-      USE_VCPKG: ${{ inputs.use_vcpkg }}
-      VCPKG_TRIPLET: ${{ inputs.vcpkg_triplet }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Checkout cppdevops scripts
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: pirlruc/cppdevops
-          ref: ${{ inputs.scripts_ref || github.sha }}
-          token: ${{ secrets.checkout_token || github.token }}
-          persist-credentials: false
-          path: _cppdevops
-          sparse-checkout: |
-            scripts
-          sparse-checkout-cone-mode: false
-
-      - name: Require scripts_ref for cross-repo callers (CI-034)
-        env:
-          SCRIPTS_REF: ${{ inputs.scripts_ref }}
-          REPO: ${{ github.repository }}
-        working-directory: ${{ github.workspace }}
-        run: |
-          if [ "${REPO}" != "pirlruc/cppdevops" ] && [ -z "${SCRIPTS_REF}" ]; then
-            echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
-            exit 1
-          fi
-
-      - name: Restore vcpkg binary cache
-        if: inputs.use_vcpkg
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ github.workspace }}/.vcpkg-bin
-          key: vcpkg-${{ inputs.vcpkg_triplet }}-${{ inputs.library_path }}-${{ hashFiles('**/vcpkg.json', '**/vcpkg-configuration.json') }}
-          restore-keys: vcpkg-
-
-      - name: Prepare vcpkg
-        if: inputs.use_vcpkg
-        working-directory: ${{ github.workspace }}
-        env:
-          CHECKOUT_TOKEN: ${{ secrets.checkout_token }}
-        run: sh _cppdevops/scripts/prepare-vcpkg.sh
-
       - name: Probe TSan on this runner (fail closed, CI-035)
+        if: ${{ !cancelled() && inputs.run_tsan }}
         env:
           TSAN_OPTIONS: ${{ inputs.tsan_options }}
         run: sh _cppdevops/scripts/probe-tsan.sh
 
       - name: Configure TSan (ci-tsan preset)
-        id: configure
+        id: tsan_configure
+        if: ${{ !cancelled() && inputs.run_tsan }}
         continue-on-error: true
         working-directory: ${{ inputs.library_path }}
         env:
@@ -288,6 +234,7 @@ jobs:
 
       - name: Test under TSan
         id: tsan_test
+        if: ${{ !cancelled() && inputs.run_tsan && steps.tsan_configure.outcome == 'success' }}
         continue-on-error: true
         working-directory: ${{ inputs.library_path }}
         env:
@@ -297,10 +244,10 @@ jobs:
           ctest --test-dir build-tsan --output-on-failure --no-tests=error
 
       - name: Gate — TSan
-        if: always()
+        if: ${{ !cancelled() && inputs.run_tsan }}
         env:
           ADVISORY: ${{ env.ADVISORY }}
-          CONFIGURE: ${{ steps.configure.outcome }}
+          CONFIGURE: ${{ steps.tsan_configure.outcome }}
           TSAN_TEST: ${{ steps.tsan_test.outcome }}
         run: |
           set -euo pipefail

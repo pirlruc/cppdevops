@@ -12,19 +12,19 @@ set -eu
 
 opts="${TSAN_OPTIONS:-}"
 for bad in suppressions= report_bugs=0 exitcode=0 ignore_noninstrumented_modules=1; do
-  case ":${opts}:" in
-    *":${bad}"*)
-      echo "::error::tsan_options contains '${bad}', which hides TSan reports (CI-067)." >&2
-      exit 1
-      ;;
-  esac
+	case ":${opts}:" in
+	*":${bad}"*)
+		echo "::error::tsan_options contains '${bad}', which hides TSan reports (CI-067)." >&2
+		exit 1
+		;;
+	esac
 done
 
 cxx="${CXX:-clang++}"
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
 
-cat > "${work}/race.cpp" <<'CPP'
+cat >"${work}/race.cpp" <<'CPP'
 #include <thread>
 
 int counter = 0;
@@ -39,19 +39,19 @@ int main() {
 CPP
 
 if ! "${cxx}" -std=c++20 -stdlib=libc++ -fsanitize=thread -g -O1 \
-  -o "${work}/race" "${work}/race.cpp" -pthread; then
-  echo "::error::${cxx} cannot build with -fsanitize=thread. The image lacks the TSan runtime (CPP-DYN-004)." >&2
-  exit 1
+	-o "${work}/race" "${work}/race.cpp" -pthread; then
+	echo "::error::${cxx} cannot build with -fsanitize=thread. The image lacks the TSan runtime (CPP-DYN-004)." >&2
+	exit 1
 fi
 
 set +e
-TSAN_OPTIONS="halt_on_error=1" "${work}/race" > "${work}/out.txt" 2>&1
+TSAN_OPTIONS="halt_on_error=1" "${work}/race" >"${work}/out.txt" 2>&1
 rc=$?
 set -e
 
 if [ "${rc}" -eq 0 ] || ! grep -q 'ThreadSanitizer: data race' "${work}/out.txt"; then
-  cat "${work}/out.txt" >&2
-  echo "::error::The TSan probe did not report its known race (exit ${rc}). TSan cannot be trusted on this runner (CI-035)." >&2
-  exit 1
+	cat "${work}/out.txt" >&2
+	echo "::error::The TSan probe did not report its known race (exit ${rc}). TSan cannot be trusted on this runner (CI-035)." >&2
+	exit 1
 fi
 echo "TSan probe reported the known race (exit ${rc}); the runtime works."

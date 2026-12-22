@@ -7,6 +7,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- `cpp-dynamic.yml` accepts `run_tsan` (default `false`) and `tsan_options`. The `tsan` job builds the library's `ci-tsan` preset and runs ctest under ThreadSanitizer (CPP-DYN-004). It fails closed when a probe program's known race is not reported, and when `tsan_options` would hide reports.
+- Self-CI runs each `fixtures/<tool>` pass and fail pair in the default ci-cpp image (`scripts/check-fixtures.sh`).
 - ci-cpp Debian ships abidiff from libabigail 2.6 (`abigail-tools`), for the ABI check of CPP-API-011. The Alpine variant and ci-cpp-opencv do not have it (CPPD-TOOLS-001).
 
 ## [6.11.1] - 2026-12-22
