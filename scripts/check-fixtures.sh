@@ -2,7 +2,7 @@
 # Run each fixtures/<tool> pass and fail case inside a ci-cpp image.
 #
 # Usage: sh scripts/check-fixtures.sh --image IMAGE [tool...]
-#   tool: tsan include-cleaner lint-units lint-modules rapidcheck abi (default: all six)
+#   tool: tsan include-cleaner lint-units lint-modules header-only rapidcheck abi (default: all seven)
 #
 # A pass case must exit 0. A fail case must fail for its one known
 # reason: the check exits non-zero and prints that tool's finding. A
@@ -17,7 +17,7 @@
 # Build output goes under fixtures/**/build*/, which .gitignore covers.
 set -eu
 
-ALL_TOOLS="tsan include-cleaner lint-units lint-modules rapidcheck abi"
+ALL_TOOLS="tsan include-cleaner lint-units lint-modules header-only rapidcheck abi"
 CLANG_DOC_FLAGS="-Wdocumentation -Wdocumentation-unknown-command -Werror=documentation -Werror=documentation-unknown-command"
 
 usage() {
@@ -179,6 +179,32 @@ case_lint_modules() {
 	verdict "magic-numbers"
 }
 
+# CPPD-HDRTIDY-001: a header-only library has no compile command, so
+# header-tidy.sh checks its headers through generated translation units. pass
+# also shows that a library with no header fails (CI-035) instead of passing.
+case_header_only() {
+	cd "/work/fixtures/header-only/$1"
+	fresh_build_dir build
+	step sh /work/scripts/cmake-ci.sh --preset ci-linux \
+		-DPIRLRUC_WITH_TESTS=OFF \
+		-DFX_BUILD_TESTS=OFF \
+		-DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+		"-DCMAKE_CXX_FLAGS=-stdlib=libc++ ${CLANG_DOC_FLAGS}"
+	step cmake --build build -j
+	if [ "$1" = pass ]; then
+		mkdir -p build/empty/include
+		measure sh -c 'cd build/empty && bash /work/scripts/header-tidy.sh build'
+		if [ "${MEASURED}" -eq 0 ] || ! grep -qF "CI-035" "${LOG}"; then
+			tail -n 40 "${LOG}"
+			result "header-tidy.sh on a library with no header did not fail with CI-035"
+			exit 2
+		fi
+		: >"${LOG}"
+	fi
+	measure bash /work/scripts/header-tidy.sh build
+	verdict "magic-numbers"
+}
+
 # CPP-TEST-009 and CPP-TEST-008: the cpp-tests.yml configure with vcpkg,
 # then the ctest label property. The fixed seed comes from the test's
 # ENVIRONMENT property.
@@ -246,6 +272,7 @@ in_container() {
 	include-cleaner) case_include_cleaner "${kase}" ;;
 	lint-units) case_lint_units "${kase}" ;;
 	lint-modules) case_lint_modules "${kase}" ;;
+	header-only) case_header_only "${kase}" ;;
 	rapidcheck) case_rapidcheck "${kase}" ;;
 	abi) case_abi "${kase}" ;;
 	*)
@@ -274,7 +301,7 @@ while [ $# -gt 0 ]; do
 		shift 2
 		;;
 	-h | --help) usage ;;
-	tsan | include-cleaner | lint-units | lint-modules | rapidcheck | abi)
+	tsan | include-cleaner | lint-units | lint-modules | header-only | rapidcheck | abi)
 		tools="${tools} $1"
 		shift
 		;;

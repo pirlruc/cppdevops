@@ -252,7 +252,10 @@ jobs:
             echo "::error::clang-tidy in this image lacks misc-include-cleaner (CPP-LINT-005, CI-035)." >&2
             exit 1
           fi
-          if [[ ! -f build/compile_commands.json ]]; then
+          # A header-only library has no compile command here; header-tidy.sh
+          # configures its own project and fails when it cannot (CI-035).
+          units="$(bash "${GITHUB_WORKSPACE}/_cppdevops/scripts/lint-units.sh" list)"
+          if grep -q '\.cpp$' <<<"${units}" && [[ ! -f build/compile_commands.json ]]; then
             echo "::error::include_cleaner needs build/compile_commands.json; the configure step did not write it (CI-035)." >&2
             exit 1
           fi
@@ -262,33 +265,41 @@ jobs:
         continue-on-error: true
         env:
           INCLUDE_CLEANER: ${{ inputs.include_cleaner }}
+          CONFIGURE_OUTCOME: ${{ steps.cmake.outcome }}
         run: |
           # The same files as cppcheck, modules/* included (CPPD-MODLINT-001).
           # An empty list fails (CI-035). A *.tpp is checked through the header
           # that includes it, so .clang-tidy must let its path through
-          # (CPP-LINT-002, CPPD-TOOLS-001-T9).
-          units="${GITHUB_WORKSPACE}/_cppdevops/scripts/lint-units.sh"
+          # (CPP-LINT-002, CPPD-TOOLS-001-T9). A failed configure fails the step
+          # (CI-035). A library with no *.cpp has no compile command, so
+          # header-tidy.sh checks its headers through generated units
+          # (CPPD-HDRTIDY-001).
+          if [[ "${CONFIGURE_OUTCOME}" != "success" ]]; then
+            echo "::error::CI-035: the Configure compile_commands step ended '${CONFIGURE_OUTCOME}', so clang-tidy has no build to read." >&2
+            exit 1
+          fi
+          scripts="${GITHUB_WORKSPACE}/_cppdevops/scripts"
+          units="${scripts}/lint-units.sh"
           list="$(bash "${units}" list)"
           mapfile -t ALL <<<"${list}"
-          if [[ ! -f build/compile_commands.json ]]; then
-            if ! grep -q '\.cpp$' <<<"${list}"; then
-              # CPPD-HDRTIDY-001 replaces this skip.
-              echo "header-only: no compile_commands; skipping clang-tidy"
-              exit 0
-            fi
-            echo "error: compile_commands.json missing (CI-035)" >&2
-            exit 1
-          fi
-          status=0
-          bash "${units}" check-templates || status=1
-          if [[ ${#ALL[@]} -gt 400 ]]; then
-            echo "error: clang-tidy would truncate ${#ALL[@]} TUs to 400 (CI-035)" >&2
-            exit 1
-          fi
           extra=()
           if [[ "${INCLUDE_CLEANER}" == "true" ]]; then
             # Added to the .clang-tidy checks, not in place of them (CPP-LINT-005).
             extra=(--checks=misc-include-cleaner --warnings-as-errors=misc-include-cleaner)
+          fi
+          status=0
+          bash "${units}" check-templates || status=1
+          if ! grep -q '\.cpp$' <<<"${list}"; then
+            bash "${scripts}/header-tidy.sh" build "${extra[@]}" || status=1
+            exit "${status}"
+          fi
+          if [[ ! -f build/compile_commands.json ]]; then
+            echo "error: compile_commands.json missing (CI-035)" >&2
+            exit 1
+          fi
+          if [[ ${#ALL[@]} -gt 400 ]]; then
+            echo "error: clang-tidy would truncate ${#ALL[@]} TUs to 400 (CI-035)" >&2
+            exit 1
           fi
           clang-tidy -p build "${extra[@]}" "${ALL[@]}" || status=1
           exit "${status}"
