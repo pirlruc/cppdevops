@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.18.0] - 2026-12-22
+
 Image release: ci-cpp (Debian and Alpine) and ci-cpp-opencv are republished, because `docker/ci-cpp/` and `docker/ci-cpp-opencv/` changed. The bases are unchanged.
 
 ### Fixed
