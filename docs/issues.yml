@@ -1846,7 +1846,7 @@ milestones:
 - name: Wave 6
   epics:
     - id: CPPD-WAVE6-001
-      status: open
+      status: done
       title: Adopt current reusable workflow pins, release digests, and signed image rescans
       decision: >-
         In the context of maintaining reusable C++ workflows and published
@@ -1975,7 +1975,7 @@ milestones:
             - REL-PUB-005
             - CI-034
         - id: CPPD-WAVE6-001-T3
-          status: open
+          status: done
           title: Enable verify_signature on published rescans and write back digests after the next cosign 3 publish
           instructions:
             files:
