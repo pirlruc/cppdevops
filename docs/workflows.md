@@ -40,6 +40,7 @@ clang-format, cpplint, clang-tidy, cppcheck, lizard, Metrix++.
 |-------|---------|-------|
 | `library_path` | required | |
 | `blocking` | `false` | |
+| `include_cleaner` | `false` | Adds `misc-include-cleaner` as an error to the clang-tidy run (CPP-LINT-005). Fails closed without the check or without `compile_commands.json` |
 
 Numeric gates (CCN, coverage) come from `scripts/cpp.profile.thresholds.yml`
 (CI-021/022). Job runs in

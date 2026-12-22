@@ -1695,7 +1695,7 @@ milestones:
             - CPP-DYN-004
             - CI-035
         - id: CPPD-TOOLS-001-T4
-          status: open
+          status: done
           title: Add the include_cleaner input to cpp-quality with pass and fail fixtures
           instructions:
             files:
