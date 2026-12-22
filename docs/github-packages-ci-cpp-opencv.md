@@ -17,8 +17,10 @@ Not a product runtime — no `HEALTHCHECK`.
 
 | Tag | Digest |
 |-----|--------|
-| `6.11.0` / `latest` | `sha256:ae84330092cfd9f2b1195a42243c29dc025897458087a0225621f76915da19f4` (tag index) |
-| `6.11.0` `linux/amd64` (Actions) | `sha256:3510716bbadc7819be25f72a46558ae3e0f01ea85d5947558652f31539e13171` |
+| `6.18.0` / `latest` | `sha256:5d6fe1d356044f680f49751d06f656aa0bb518bf725ea0ff32cf8f031aa1a613` (tag index) |
+| `6.18.0` `linux/amd64` (Actions) | `sha256:9b8cbe3a58662d3bf302d2659f2db3784ba0f3773082a2744685e98d3c23448d` |
+| `6.11.0` | Previous image. `sha256:ae84330092cfd9f2b1195a42243c29dc025897458087a0225621f76915da19f4` (tag index) |
+| `6.11.0` `linux/amd64` | `sha256:3510716bbadc7819be25f72a46558ae3e0f01ea85d5947558652f31539e13171` |
 | `6.10.0` | Previous image. `sha256:7a2b50c45bed41a4c69ad6daf8d32de82c3a6425a83ad8458954160898ae98e8` (tag index) |
 | `6.10.0` `linux/amd64` | `sha256:b101d0bcbb98cefdb3f60ff6fbc70773380cf31f64e5f52eda6dce44910c92ee` |
 | `6.8.0` | Previous image. `sha256:7733da1f3fcbf536724bc4867076e879bdf3388190155a149a1343170b76c7f2` (tag index) |
@@ -41,7 +43,7 @@ Pin the `linux/amd64` image manifest. A tag index pull returns
 If the package is public, anonymous pulls work:
 
 ```bash
-docker pull ghcr.io/pirlruc/ci-cpp-opencv:6.11.0
+docker pull ghcr.io/pirlruc/ci-cpp-opencv:6.18.0
 ```
 
 ## License

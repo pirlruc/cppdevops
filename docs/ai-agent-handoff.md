@@ -6,7 +6,7 @@
 |-------|-------|
 | **Folder** | cppdevops |
 | **Remote** | <https://github.com/pirlruc/cppdevops> |
-| **Branch** | `main`. Published tip is **v6.18.0** after this release. Guardrails 1.23.0, scaffold 1.23.0, commondevops v6.31.0 (`080d079`). Every containerdevops pin is 6.26.0 (`3c61eb4`). `ci-cpp-image.yml` calls `container-image-pipeline` once per image name. v6.11.1 wrote back the 6.11.0 digests and turned on `verify_signature` on every rescan (CPPD-WAVE6-001-T3 closes after one green dispatch of `cppdevops-security.yml`). Hub updates `ci-cpp` and `ci-cpp-opencv` only. |
+| **Branch** | `main`. Published tip is **v6.18.1** after this release. Guardrails 1.23.0, scaffold 1.23.0, commondevops v6.31.0 (`080d079`). Every containerdevops pin is 6.26.0 (`3c61eb4`). `ci-cpp-image.yml` calls `container-image-pipeline` once per image name. v6.11.1 wrote back the 6.11.0 digests and turned on `verify_signature` on every rescan (CPPD-WAVE6-001-T3 closes after one green dispatch of `cppdevops-security.yml`). Hub updates `ci-cpp` and `ci-cpp-opencv` only. |
 | **Role** | Reusable GitHub Actions workflows + C++ library bootstrap templates/scripts + `ci-cpp` image |
 | **Type** | CI infrastructure (not a C++ library) |
 
@@ -26,7 +26,7 @@ contexts `docker/ci-cpp/` (Debian and Alpine, both with vcpkg) and
 
 Standalone library callers should pin `pirlruc/cppdevops@<sha>` (`CI-018`)
 and pass the same value as `scripts_ref`. The published analysis image is
-ci-cpp 6.11.0 Debian. Actions pins the linux/amd64 manifest.
+ci-cpp 6.18.0 Debian. Actions pins the linux/amd64 manifest.
 Hub/Packages, one page per image:
 [`docs/docker-hub-ci-cpp.md`](docker-hub-ci-cpp.md),
 [`docs/docker-hub-ci-cpp-ubuntu.md`](docker-hub-ci-cpp-ubuntu.md),
@@ -45,7 +45,7 @@ Contract reference: [`docs/workflows.md`](workflows.md).
 | `.github/scaffold` | tag **1.23.0** → `6147210a9d803e4d94833f325843cd50dc27fa9b` |
 | commondevops `uses:` and `scripts_ref` | **v6.31.0** `080d079a8e18be2ee4fb617e5204cc9a5368a6e1`, one pin everywhere (CI-034). The seven `scripts/*suppression*.py` copies carry a `# Vendored from …@v6.31.0` header; re-vendor them with every pin move |
 | containerdevops `uses:` | **6.26.0** `3c61eb4aecb95e65638d79f125a109e4bfba20b9` (image pipeline, hub description, devcontainer, registry sweep) |
-| Published images | The digests are in the "Image digests" sections of the newest GitHub Release. The scheduled rescans read them from there. Reusable defaults pin the 6.12.0 `linux/amd64` manifest (`4cc3336e…`), the first ci-cpp with abidiff. `cpp-security` and `cpp-infra` pin the ci-lint and ci-supply-chain digests that commondevops v6.29.0 uses |
+| Published images | The digests are in the "Image digests" sections of the newest GitHub Release. The scheduled rescans read them from there. Reusable defaults pin the 6.18.0 `linux/amd64` manifest (`d4648826…`), written back in v6.18.1. `cpp-security` and `cpp-infra` pin the ci-lint and ci-supply-chain digests that commondevops v6.29.0 to v6.31.0 use |
 
 ## Delivery status
 
@@ -196,6 +196,8 @@ gitconfig under `RUNNER_TEMP`.
 
 ## Recent history
 
+- 2026-12-22: **v6.18.1** writes the 6.18.0 digests back: Actions defaults `ghcr.io/pirlruc/ci-cpp@sha256:d4648826…` and the Hub and Packages tables for ci-cpp and ci-cpp-opencv. No image publish.
+- 2026-12-22: **v6.18.0** republishes ci-cpp (Debian `de979838…`/amd64 `d4648826…`, Alpine `2a18e739…`/amd64 `80103e11…`) and ci-cpp-opencv (`5d6fe1d3…`/amd64 `9b8cbe3a…`) with the ci user looked up by id. cosign verified in each publish job.
 - 2026-12-22: `feature-ci-user-by-id`: the Dockerfiles look up uid and gid 1000 in the account files instead of `id -u` (BusyBox reads the number as a name), and the structure tests count one entry each (CPPD-RESCANPARITY-001). Republishes all three images at the next tag; the bases did not change, so CPPD-BASEAGE-001 still refreshes them in its January window.
 - 2026-12-22: **v6.17.0**: header-only libraries get clang-tidy (`scripts/header-tidy.sh`, CPPD-HDRTIDY-001), a failed configure fails clang-tidy, a cancelled step fails the aggregate, rescan parity, commondevops v6.31.0 and containerdevops 6.26.0. No image publish.
 - 2026-12-22: `feature-wave19-gates`: pins commondevops v6.31.0 and containerdevops 6.26.0, turns on `check_rescan_parity` (CPPD-RESCANPARITY-001), counts a cancelled step as a finding in `gate-aggregate.sh` (CI-035, stricter; `scripts/check-gate-aggregate.sh` holds the cases), re-vendors the suppression checker from v6.31.0, and drops the unused `scripts/lint-doc-links.py` (`pinned_link_lint` runs the pinned linter).

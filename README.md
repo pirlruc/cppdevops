@@ -73,7 +73,7 @@ the pinned `docs/guardrails/cpp/profile.thresholds.yml` profile; CPPD-WF-001).
 CI drift-checks the copy against the submodule (`scripts/check-threshold-drift.sh`).
 
 Reusable `cpp-*` jobs run in
-`container: ghcr.io/pirlruc/ci-cpp@sha256:4cc3336ec0ab752c27ead41815aa2f09f565756bbe638ac2d3cd9c7d59dd37b4` with `packages: read` and `container.credentials`.
+`container: ghcr.io/pirlruc/ci-cpp@sha256:d46488262b44a9b14b233c25c408a8f54c1a5c7aa26cc3f12472d7c6807c0571` with `packages: read` and `container.credentials`.
 
 ## Library bootstrap (templates + scripts)
 

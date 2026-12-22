@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.18.1] - 2026-12-22
+
+Workflow release: no image is republished.
+
+### Changed
+
+- The reusable workflows default to the ci-cpp 6.18.0 `linux/amd64` manifest (`sha256:d46488262b44a9b14b233c25c408a8f54c1a5c7aa26cc3f12472d7c6807c0571`). The Hub and Packages pages list the 6.18.0 digests of ci-cpp and ci-cpp-opencv, and the ci-cpp-opencv pages name the Ubuntu base digest that the Dockerfile pins.
+
 ## [6.18.0] - 2026-12-22
 
 Image release: ci-cpp (Debian and Alpine) and ci-cpp-opencv are republished, because `docker/ci-cpp/` and `docker/ci-cpp-opencv/` changed. The bases are unchanged.
