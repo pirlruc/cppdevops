@@ -2143,6 +2143,49 @@ milestones:
           - .github/workflows/
         verification:
         - cosign verify passes on each new tag index
+    - id: CPPD-MODLINT-001
+      status: done
+      title: Lint the module folders of a modular library
+      decision: >-
+        In the context of cpp-quality on a library that keeps its sources in
+        modules/*/include and modules/*/src, facing static checks that read
+        only the top-level include/ and src/ and exit 0 when they find
+        nothing, we decided that every check reads the folders of
+        scripts/lint-units.sh, module folders included, and that an empty list
+        fails, to achieve the same checks on every layout, accepting new
+        findings in modular libraries on their first run.
+      overview:
+        problem: >-
+          clang-format, cpplint, clang-tidy, cppcheck and lizard looked only at
+          include/ and src/, and find does not follow the links in a modular
+          library's include/. On heimdallcv the list was empty: clang-tidy
+          printed "No sources" and cppcheck "No C++ sources", both exit 0, so
+          none of its 103 module files was ever checked. Metrix++ skipped
+          with exit 0 when no path existed.
+        goal: >-
+          The folders are include/, src/ and include/ and src/ of each
+          modules/*/, and a library with no source fails (CI-035).
+      acceptance_criteria:
+      - lint-units.sh dirs and list cover modules/*/include and modules/*/src and fail when empty
+      - clang-format, cpplint, clang-tidy, cppcheck and lizard read them, and Metrix++ uses them when .metrixpp.yml names no paths
+      - The lint-modules fixture pair passes, and fails with the old lint-units.sh
+      guardrail_refs:
+      - CPP-LINT-005
+      - CI-035
+      tasks:
+      - id: CPPD-MODLINT-001-T1
+        status: done
+        title: Read the module folders in every static check
+        instructions:
+          files:
+          - scripts/lint-units.sh
+          - scripts/run-metrixpp.sh
+          - scripts/check-fixtures.sh
+          - .github/workflows/cpp-quality.yml
+          - fixtures/lint-modules/
+        verification:
+        - check-fixtures.sh lint-modules gives ok for pass and fail
+        - The local CI passes
     - id: CPPD-HDRTIDY-001
       status: open
       title: Run clang-tidy on the headers of a header-only library

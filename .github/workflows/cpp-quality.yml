@@ -199,21 +199,22 @@ jobs:
         id: clang_format
         continue-on-error: true
         run: |
-          dirs=()
-          [[ -d include ]] && dirs+=(include)
-          [[ -d src ]] && dirs+=(src)
-          if [[ ${#dirs[@]} -eq 0 ]]; then echo "No include/src"; exit 0; fi
-          find "${dirs[@]}" \( -name '*.cpp' -o -name '*.hpp' -o -name '*.h' \) -print0 | \
-            xargs -0 -r clang-format --dry-run --Werror
+          # The folders of scripts/lint-units.sh, modules/* included; none fails
+          # (CPPD-MODLINT-001, CI-035).
+          units="$(bash "${GITHUB_WORKSPACE}/_cppdevops/scripts/lint-units.sh" list)"
+          mapfile -t FILES <<<"${units}"
+          clang-format --dry-run --Werror "${FILES[@]}"
 
       - name: cpplint
         id: cpplint
         continue-on-error: true
         run: |
-          dirs=()
-          [[ -d include ]] && dirs+=(include)
-          [[ -d src ]] && dirs+=(src)
-          if [[ ${#dirs[@]} -eq 0 ]]; then echo "No include/src"; exit 0; fi
+          units="$(bash "${GITHUB_WORKSPACE}/_cppdevops/scripts/lint-units.sh" list)"
+          mapfile -t FILES < <(grep -E '\.(cpp|hpp)$' <<<"${units}" || true)
+          if [[ ${#FILES[@]} -eq 0 ]]; then
+            echo "::error::cpplint has no *.cpp or *.hpp to check (CI-035)." >&2
+            exit 1
+          fi
           filter="-build/include_subdir,-build/namespaces,-runtime/references,-legal/copyright,-build/header_guard,-build/include_order,-build/c++17,-whitespace/comments,-whitespace/indent_namespace"
           length=120
           if [[ -f .cpplint ]]; then
@@ -226,8 +227,7 @@ jobs:
               length="${line#linelength=}"
             fi
           fi
-          find "${dirs[@]}" \( -name '*.cpp' -o -name '*.hpp' \) -print0 | \
-            xargs -0 -r cpplint --recursive --linelength="${length}" --filter="${filter}"
+          cpplint --linelength="${length}" --filter="${filter}" "${FILES[@]}"
 
       - name: Configure compile_commands
         id: cmake
@@ -263,26 +263,24 @@ jobs:
         env:
           INCLUDE_CLEANER: ${{ inputs.include_cleaner }}
         run: |
+          # The same files as cppcheck, modules/* included (CPPD-MODLINT-001).
+          # An empty list fails (CI-035). A *.tpp is checked through the header
+          # that includes it, so .clang-tidy must let its path through
+          # (CPP-LINT-005, CPPD-TOOLS-001-T9).
+          units="${GITHUB_WORKSPACE}/_cppdevops/scripts/lint-units.sh"
+          list="$(bash "${units}" list)"
+          mapfile -t ALL <<<"${list}"
           if [[ ! -f build/compile_commands.json ]]; then
-            # A pipe into grep -q can SIGPIPE the writer under pipefail (SC2337).
-            if [[ -z "$(find src -name '*.cpp' -print -quit 2>/dev/null)" ]]; then
+            if ! grep -q '\.cpp$' <<<"${list}"; then
+              # CPPD-HDRTIDY-001 replaces this skip.
               echo "header-only: no compile_commands; skipping clang-tidy"
               exit 0
             fi
             echo "error: compile_commands.json missing (CI-035)" >&2
             exit 1
           fi
-          # The same files as cppcheck. A *.tpp is checked through the header
-          # that includes it, so .clang-tidy must let its path through
-          # (CPP-LINT-005, CPPD-TOOLS-001-T9).
-          units="${GITHUB_WORKSPACE}/_cppdevops/scripts/lint-units.sh"
           status=0
           bash "${units}" check-templates || status=1
-          mapfile -t ALL < <(bash "${units}" list)
-          if [[ ${#ALL[@]} -eq 0 ]]; then
-            echo "No sources"
-            exit "${status}"
-          fi
           if [[ ${#ALL[@]} -gt 400 ]]; then
             echo "error: clang-tidy would truncate ${#ALL[@]} TUs to 400 (CI-035)" >&2
             exit 1
@@ -302,8 +300,9 @@ jobs:
           # Cppcheck 2.17 scans only *.cpp in a directory. Headers must be named.
           # The clang-tidy list, and the *.tpp that it checks through their headers.
           units="${GITHUB_WORKSPACE}/_cppdevops/scripts/lint-units.sh"
-          mapfile -t FILES < <(bash "${units}" list; bash "${units}" templates)
-          if [[ ${#FILES[@]} -eq 0 ]]; then echo "No C++ sources"; exit 0; fi
+          list="$(bash "${units}" list)"
+          templates="$(bash "${units}" templates)"
+          mapfile -t FILES < <(printf '%s\n' "${list}" ${templates:+"${templates}"})
           SUPP=cppcheck-suppressions.xml
           EXTRA=()
           # The scaffold file is XML. cppcheck --suppressions-list expects plain text.
@@ -321,10 +320,8 @@ jobs:
           CPPDEVOPS_SCRIPTS: ${{ github.workspace }}/_cppdevops/scripts
         run: |
           set -euo pipefail
-          dirs=()
-          [[ -d include ]] && dirs+=(include)
-          [[ -d src ]] && dirs+=(src)
-          if [[ ${#dirs[@]} -eq 0 ]]; then echo "No include/src"; exit 0; fi
+          folders="$(bash "${CPPDEVOPS_SCRIPTS}/lint-units.sh" dirs)"
+          mapfile -t dirs <<<"${folders}"
           CCN="$(bash "${CPPDEVOPS_SCRIPTS}/read-thresholds.sh" max_cyclomatic_complexity)"
           lizard "${dirs[@]}" -l cpp -C "$CCN" -w
 

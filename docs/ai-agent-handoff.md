@@ -111,7 +111,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
 - Coverage counts `include|src` and `modules/*/include|src`. If the image has gcovr but no `llvm-cov` or `gcov`, and the job is root, `check-coverage.sh` installs `llvm-18`.
 - `cpp-codeql` `vcpkg_max_concurrency` is empty by default. heimdallcv sets `1` because a traced Ceres build on `ubuntu-24.04` exited 137.
 - `cpp-release.yml` grants `attestations: write` because `common-release.yml` requests it. `cpp-infra.yml` and `cpp-security.yml` forward `secrets.checkout_token` into commondevops.
-- cppcheck and clang-tidy read one list from `scripts/lint-units.sh list` (`include/` and `src/`). clang-tidy reports on a `.tpp` only through the header that includes it, and only when `HeaderFilterRegex` matches the `.tpp` path. `lint-units.sh check-templates` reads the regex with `clang-tidy --dump-config` and fails CPP-LINT-005 otherwise. Callers whose regex ends in `\.hpp$` fail from v6.15.0 (stricter).
+- clang-format, cpplint, clang-tidy, cppcheck and lizard read `scripts/lint-units.sh` (`include/`, `src/`, and both under each `modules/*/`; `find` does not follow the links of a modular `include/`). An empty list fails (CI-035). heimdallcv is the first caller with module folders: on its first run with v6.16.0 it gets 19 unformatted files, 28 cpplint errors, 64 cppcheck findings and 4 lizard warnings, plus clang-tidy (not measured locally). clang-tidy reports on a `.tpp` only through the header that includes it, and only when `HeaderFilterRegex` matches the `.tpp` path. `lint-units.sh check-templates` reads the regex with `clang-tidy --dump-config` and fails CPP-LINT-005 otherwise. Callers whose regex ends in `\.hpp$` fail from v6.15.0 (stricter).
 - `cppdevops-security.yml` `registry` runs the containerdevops sweep on ci-cpp and ci-cpp-opencv in list mode. It needs `packages: write` even to list. Never pass `delete: true` without approval.
 - `cpp-devcontainer` pins containerdevops `0be6d42`. That revision downloads the public script archive for a Dependabot pull request. The older pin skipped the checkout and hadolint never started.
 
@@ -196,6 +196,7 @@ gitconfig under `RUNNER_TEMP`.
 
 ## Recent history
 
+- 2026-12-22: `feature-lint-modules`: every static check of cpp-quality reads the module folders, and an empty list fails (CPPD-MODLINT-001, stricter). Before, heimdallcv's 103 module files were never linted.
 - 2026-12-22: **v6.15.0** (`feature-wave15-tools`) gives cppcheck and clang-tidy one unit list and fails a `.tpp` that `HeaderFilterRegex` misses (CPPD-TOOLS-001-T9, stricter), adds the image guard (CPPD-IMGGUARD-001) and the registry sweep in list mode, and pins commondevops v6.30.0 and containerdevops 6.25.0. No image publish.
 - 2026-12-22: **v6.14.0** checks `scripts_ref` before the scripts checkout and accepts only a full SHA or a release tag (CI-034, CPPD-REFGUARD-001). cpp-fuzz passes step outcomes through `env:` (CI-037). No image publish.
 - 2026-12-22: **v6.13.0** adds `abi_check`, `abi_baseline_ref` and `abi_library` to cpp-quality (`scripts/run-abidiff.sh`, strict CPP-API-011: any ABI change is a finding) and pins the 6.12.0 digest everywhere. No image publish.

@@ -1,0 +1,13 @@
+# The org template checks. The library keeps its sources in modules/fx, and
+# include/fx links into it, as a modular library does (CPPD-MODLINT-001).
+Checks: >
+  modernize-*,
+  portability-*,
+  performance-*,
+  readability-*,
+  cppcoreguidelines-*,
+  -modernize-use-trailing-return-type
+
+HeaderFilterRegex: 'include/fx/[^/]+\.hpp$'
+
+WarningsAsErrors: '*'

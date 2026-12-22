@@ -2,7 +2,7 @@
 # Run each fixtures/<tool> pass and fail case inside a ci-cpp image.
 #
 # Usage: sh scripts/check-fixtures.sh --image IMAGE [tool...]
-#   tool: tsan include-cleaner lint-units rapidcheck abi (default: all five)
+#   tool: tsan include-cleaner lint-units lint-modules rapidcheck abi (default: all six)
 #
 # A pass case must exit 0. A fail case must fail for its one known
 # reason: the check exits non-zero and prints that tool's finding. A
@@ -17,7 +17,7 @@
 # Build output goes under fixtures/**/build*/, which .gitignore covers.
 set -eu
 
-ALL_TOOLS="tsan include-cleaner lint-units rapidcheck abi"
+ALL_TOOLS="tsan include-cleaner lint-units lint-modules rapidcheck abi"
 CLANG_DOC_FLAGS="-Wdocumentation -Wdocumentation-unknown-command -Werror=documentation -Werror=documentation-unknown-command"
 
 usage() {
@@ -92,8 +92,13 @@ case_tsan() {
 
 # The blocking cpp-quality.yml steps, which both cases must pass.
 quality_gates() {
-	step find include src -type f \( -name '*.cpp' -o -name '*.hpp' -o -name '*.h' \) \
-		-exec clang-format --dry-run --Werror {} +
+	# The same lists as cpp-quality.yml (CPPD-TOOLS-001-T9, CPPD-MODLINT-001).
+	step bash -c 'bash /work/scripts/lint-units.sh list >build/units'
+	step bash -c 'bash /work/scripts/lint-units.sh dirs >build/dirs'
+	cp build/units build/cppcheck-units
+	bash /work/scripts/lint-units.sh templates >>build/cppcheck-units
+	grep -E '\.(cpp|hpp)$' build/units >build/cpplint-units || true
+	step xargs -a build/units -d '\n' clang-format --dry-run --Werror
 	filter="-build/include_subdir,-build/namespaces,-runtime/references,-legal/copyright,-build/header_guard,-build/include_order,-build/c++17,-whitespace/comments,-whitespace/indent_namespace"
 	length=120
 	if [ -f .cpplint ]; then
@@ -106,17 +111,16 @@ quality_gates() {
 			length="${line#linelength=}"
 		fi
 	fi
-	step find include src -type f \( -name '*.cpp' -o -name '*.hpp' \) \
-		-exec cpplint --recursive "--linelength=${length}" "--filter=${filter}" {} +
-	# The same lists as cpp-quality.yml (CPPD-TOOLS-001-T9).
-	bash /work/scripts/lint-units.sh list >build/units
-	cp build/units build/cppcheck-units
-	bash /work/scripts/lint-units.sh templates >>build/cppcheck-units
+	step xargs -a build/cpplint-units -d '\n' cpplint "--linelength=${length}" "--filter=${filter}"
 	step xargs -a build/units -d '\n' clang-tidy -p build
 	step xargs -a build/cppcheck-units -d '\n' cppcheck --enable=warning,style,performance,portability \
 		--error-exitcode=1 --inline-suppr --std=c++20
 	ccn="$(bash /work/scripts/read-thresholds.sh max_cyclomatic_complexity)"
-	step lizard include src -l cpp -C "${ccn}" -w
+	# One run per folder: the limit applies to each function, so this is the
+	# same check as one run over all folders.
+	while IFS= read -r dir; do
+		step lizard "${dir}" -l cpp -C "${ccn}" -w
+	done <build/dirs
 	step bash /work/scripts/run-metrixpp.sh .
 }
 
@@ -153,6 +157,26 @@ case_lint_units() {
 	quality_gates
 	measure bash /work/scripts/lint-units.sh check-templates
 	verdict "does not match it"
+}
+
+# CPPD-MODLINT-001: a library whose sources are in modules/*/include and
+# modules/*/src. pass runs every quality gate on that layout; both measure
+# clang-tidy over the list that cpp-quality.yml reads.
+case_lint_modules() {
+	cd "/work/fixtures/lint-modules/$1"
+	fresh_build_dir build
+	step sh /work/scripts/cmake-ci.sh --preset ci-linux \
+		-DPIRLRUC_WITH_TESTS=OFF \
+		-DFX_BUILD_TESTS=OFF \
+		-DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+		"-DCMAKE_CXX_FLAGS=-stdlib=libc++ ${CLANG_DOC_FLAGS}"
+	step cmake --build build -j
+	if [ "$1" = pass ]; then
+		quality_gates
+	fi
+	step bash -c 'bash /work/scripts/lint-units.sh list >build/units'
+	measure xargs -a build/units -d '\n' clang-tidy -p build
+	verdict "magic-numbers"
 }
 
 # CPP-TEST-009 and CPP-TEST-008: the cpp-tests.yml configure with vcpkg,
@@ -221,6 +245,7 @@ in_container() {
 	tsan) case_tsan "${kase}" ;;
 	include-cleaner) case_include_cleaner "${kase}" ;;
 	lint-units) case_lint_units "${kase}" ;;
+	lint-modules) case_lint_modules "${kase}" ;;
 	rapidcheck) case_rapidcheck "${kase}" ;;
 	abi) case_abi "${kase}" ;;
 	*)
@@ -249,7 +274,7 @@ while [ $# -gt 0 ]; do
 		shift 2
 		;;
 	-h | --help) usage ;;
-	tsan | include-cleaner | lint-units | rapidcheck | abi)
+	tsan | include-cleaner | lint-units | lint-modules | rapidcheck | abi)
 		tools="${tools} $1"
 		shift
 		;;

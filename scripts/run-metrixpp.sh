@@ -21,17 +21,23 @@ fi
 MI_MIN="$(bash "${CPPDEVOPS_ROOT}/scripts/read-thresholds.sh" min_maintainability_index "${THRESH_FILE}")"
 CCN_MAX="$(bash "${CPPDEVOPS_ROOT}/scripts/read-thresholds.sh" max_cyclomatic_complexity "${THRESH_FILE}")"
 
-PATHS=(include src)
+PATHS=()
 if [[ -f "${CONFIG}" ]] && command -v python3 >/dev/null; then
 	mapfile -t PATHS < <(
 		python3 - "${CONFIG}" <<'PY'
 import sys, yaml
 from pathlib import Path
 cfg = yaml.safe_load(Path(sys.argv[1]).read_text()) or {}
-for p in cfg.get("paths") or ["include", "src"]:
+for p in cfg.get("paths") or []:
     print(p)
 PY
-	) || PATHS=(include src)
+	) || PATHS=()
+fi
+# Without paths in .metrixpp.yml, the folders of the other static checks,
+# modules/* included (CPPD-MODLINT-001). lint-units.sh fails when there is none.
+if [[ ${#PATHS[@]} -eq 0 ]]; then
+	folders="$(bash "${CPPDEVOPS_ROOT}/scripts/lint-units.sh" dirs)"
+	mapfile -t PATHS <<<"${folders}"
 fi
 
 EXISTING=()
@@ -39,8 +45,8 @@ for p in "${PATHS[@]}"; do
 	[[ -d "${p}" ]] && EXISTING+=("${p}")
 done
 if [[ ${#EXISTING[@]} -eq 0 ]]; then
-	echo "No source paths for Metrix++; skipping"
-	exit 0
+	echo "::error::CI-035: none of the Metrix++ paths (${PATHS[*]}) exists, so nothing would be measured." >&2
+	exit 1
 fi
 
 METRIX=(python3 -m metrixpp)

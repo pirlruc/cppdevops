@@ -1,11 +1,18 @@
 #!/usr/bin/env bash
-# The files that clang-tidy and cppcheck check in cpp-quality.yml, so that
-# both tools see the same ones (CPP-LINT-005, CPPD-TOOLS-001-T9).
+# The folders and files that the static checks of cpp-quality.yml read, so
+# that every tool sees the same ones (CPP-LINT-005, CPPD-TOOLS-001-T9).
 #
 # Usage, in the project root:
-#   bash lint-units.sh list             *.cpp, *.hpp and *.h under include/ and src/
-#   bash lint-units.sh templates        *.tpp under include/ and src/
+#   bash lint-units.sh dirs             the source folders, one per line
+#   bash lint-units.sh list             *.cpp, *.hpp and *.h in those folders
+#   bash lint-units.sh templates        *.tpp in those folders
 #   bash lint-units.sh check-templates  fail when clang-tidy would not report on a *.tpp
+#
+# The folders are include/ and src/, and include/ and src/ of each modules/*/
+# (CPPD-MODLINT-001). find does not follow a symbolic link, so an include/
+# whose entries link into modules/ does not list a file twice. dirs and list
+# fail when they find nothing (CI-035): a C++ library with no source is
+# misconfigured, not clean.
 #
 # A *.tpp is a template body that a header includes, so it does not compile on
 # its own. clang-tidy checks it only through that header, and only when the
@@ -15,8 +22,34 @@
 set -euo pipefail
 
 dirs=()
-[[ -d include ]] && dirs+=(include)
-[[ -d src ]] && dirs+=(src)
+shopt -s nullglob
+for dir in include src modules/*/include modules/*/src; do
+	if [[ -d "${dir}" && ! -L "${dir}" ]]; then
+		dirs+=("${dir}")
+	fi
+done
+shopt -u nullglob
+
+nothing_found() {
+	echo "::error::CI-035: no $1 under include/, src/ or modules/*/include and modules/*/src, so nothing would be checked." >&2
+	exit 1
+}
+
+list_dirs() {
+	if [[ ${#dirs[@]} -eq 0 ]]; then
+		nothing_found "source folder"
+	fi
+	printf '%s\n' "${dirs[@]}"
+}
+
+list_units() {
+	local units
+	units="$(find_named -name '*.cpp' -o -name '*.hpp' -o -name '*.h')"
+	if [[ -z "${units}" ]]; then
+		nothing_found "*.cpp, *.hpp or *.h"
+	fi
+	printf '%s\n' "${units}"
+}
 
 find_named() {
 	if [[ ${#dirs[@]} -gt 0 ]]; then
@@ -56,11 +89,12 @@ check_templates() {
 }
 
 case "${1:-}" in
-list) find_named -name '*.cpp' -o -name '*.hpp' -o -name '*.h' ;;
+dirs) list_dirs ;;
+list) list_units ;;
 templates) find_named -name '*.tpp' ;;
 check-templates) check_templates ;;
 *)
-	echo "usage: bash lint-units.sh list|templates|check-templates" >&2
+	echo "usage: bash lint-units.sh dirs|list|templates|check-templates" >&2
 	exit 2
 	;;
 esac
