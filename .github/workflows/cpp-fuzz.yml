@@ -134,6 +134,35 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check scripts_ref (CI-034)
+        env:
+          SCRIPTS_REF: ${{ inputs.scripts_ref }}
+          REPO: ${{ github.repository }}
+        working-directory: ${{ github.workspace }}
+        run: |
+          ref="${SCRIPTS_REF}"
+          if [ -z "${ref}" ]; then
+            if [ "${REPO}" != "pirlruc/cppdevops" ]; then
+              echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
+              exit 1
+            fi
+            exit 0
+          fi
+          # These jobs hold secrets, so a branch name is refused (CI-034).
+          ok=no
+          case "${ref}" in
+            *[!0-9a-f]*) ;;
+            *) if [ "${#ref}" -eq 40 ]; then ok=yes; fi ;;
+          esac
+          case "${ref}" in
+            v[0-9]*.[0-9]*.[0-9]*)
+              case "${ref#v}" in *[!0-9.]*) ;; *) ok=yes ;; esac ;;
+          esac
+          if [ "${ok}" != yes ]; then
+            echo "CI-034: scripts_ref must be a full commit SHA or a release tag such as v6.13.0, not '${ref}'" >&2
+            exit 1
+          fi
+
       - name: Checkout cppdevops scripts
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -145,17 +174,6 @@ jobs:
           sparse-checkout: |
             scripts
           sparse-checkout-cone-mode: false
-
-      - name: Require scripts_ref for cross-repo callers (CI-034)
-        env:
-          SCRIPTS_REF: ${{ inputs.scripts_ref }}
-          REPO: ${{ github.repository }}
-        working-directory: ${{ github.workspace }}
-        run: |
-          if [ "${REPO}" != "pirlruc/cppdevops" ] && [ -z "${SCRIPTS_REF}" ]; then
-            echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
-            exit 1
-          fi
 
       - name: Restore vcpkg binary cache
         if: inputs.use_vcpkg
@@ -235,8 +253,10 @@ jobs:
         if: always()
         env:
           ADVISORY: ${{ env.ADVISORY }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          RUN_OUTCOME: ${{ steps.run.outcome }}
         run: |
           set -euo pipefail
           bash "${GITHUB_WORKSPACE}/_cppdevops/scripts/gate-aggregate.sh" \
-            build="${{ steps.build.outcome }}" \
-            run="${{ steps.run.outcome }}"
+            build="${BUILD_OUTCOME}" \
+            run="${RUN_OUTCOME}"
