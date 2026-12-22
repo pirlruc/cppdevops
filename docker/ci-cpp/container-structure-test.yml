@@ -8,6 +8,11 @@ metadataTest:
     - key: PYTHONUNBUFFERED
       value: "1"
 commandTests:
+  - name: abidiff
+    command: "abidiff"
+    args: ["--version"]
+    expectedOutput: ["abidiff: 2\\.6"]
+    exitCode: 0
   - name: clang
     command: "clang++"
     args: ["--version"]

@@ -19,7 +19,7 @@ RUN find /opt/venv -type d -name '__pycache__' -exec rm -rf {} +
 FROM dhi.io/python:3.13-debian13-dev@sha256:18f6171c15cd8c20ee977114a210b65d699485d62f5b63961a96b8f8f44bd647
 
 LABEL org.opencontainers.image.title="ci-cpp" \
-      org.opencontainers.image.description="C++ analysis toolchain: Clang 18, libclang, libc++, CMake, Ninja, vcpkg, cppcheck, clang-tidy, Doxygen, gcovr, lizard, Metrix++, valgrind. Debian 13. Non-root 1000:1000, linux/amd64." \
+      org.opencontainers.image.description="C++ analysis toolchain: Clang 18, libclang, libc++, CMake, Ninja, vcpkg, cppcheck, clang-tidy, Doxygen, gcovr, lizard, Metrix++, valgrind, abidiff. Debian 13. Non-root 1000:1000, linux/amd64." \
       org.opencontainers.image.source="https://github.com/pirlruc/cppdevops" \
       org.opencontainers.image.vendor="pirlruc" \
       org.opencontainers.image.licenses="MIT"
@@ -67,6 +67,8 @@ RUN apt-get update \
       unzip=6.0-29+deb13u1+dhi1 \
       pkgconf=1.8.1-4+deb13u0+dhi1 \
       nasm=2.16.03-1 \
+      abigail-tools=2.6-2 \
+      libabigail5=2.6-2 \
  && apt-get download libclang-rt-18-dev=1:18.1.8-18+b1 \
  && dpkg-deb -x libclang-rt-18-dev_*.deb /tmp/rt \
  && cp -a /tmp/rt/usr/. /usr/ \

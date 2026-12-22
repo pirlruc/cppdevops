@@ -1659,7 +1659,7 @@ milestones:
         - CPP-PERF-004
       tasks:
         - id: CPPD-TOOLS-001-T1
-          status: open
+          status: done
           title: Design the workflow inputs
           instructions:
             files:
@@ -1668,6 +1668,106 @@ milestones:
             - The design names the TSan input and the abidiff job
           guardrail_refs:
             - CPP-DYN-004
+        - id: CPPD-TOOLS-001-T2
+          status: open
+          title: Ship abidiff in the ci-cpp Debian image
+          instructions:
+            files:
+              - docker/ci-cpp/Dockerfile
+              - docker/ci-cpp/container-structure-test.yml
+          verification:
+            - The structure test runs abidiff --version
+            - A fixable OS and library scan of the local build is clean
+          guardrail_refs:
+            - CPP-API-011
+            - DOCKER-BUILD-006
+        - id: CPPD-TOOLS-001-T3
+          status: open
+          title: Add the run_tsan input to cpp-dynamic with pass and fail fixtures
+          instructions:
+            files:
+              - .github/workflows/cpp-dynamic.yml
+              - fixtures/tsan/
+              - scripts/probe-tsan.sh
+          verification:
+            - The data-race fixture fails and the atomic fixture passes in self-CI
+          guardrail_refs:
+            - CPP-DYN-004
+            - CI-035
+        - id: CPPD-TOOLS-001-T4
+          status: open
+          title: Add the include_cleaner input to cpp-quality with pass and fail fixtures
+          instructions:
+            files:
+              - .github/workflows/cpp-quality.yml
+              - fixtures/include-cleaner/
+          verification:
+            - The unused-include fixture fails with the input on and passes with it off
+          guardrail_refs:
+            - CPP-LINT-005
+            - CI-035
+        - id: CPPD-TOOLS-001-T5
+          status: open
+          title: Check that the property tests exist and use a fixed seed
+          instructions:
+            files:
+              - .github/workflows/cpp-tests.yml
+              - fixtures/rapidcheck/
+              - scripts/check-property-tests.py
+          verification:
+            - The falsified property fixture fails and the pass fixture passes
+          guardrail_refs:
+            - CPP-TEST-009
+            - CPP-TEST-008
+        - id: CPPD-TOOLS-001-T6
+          status: open
+          title: Pin the ci-cpp digest that ships abidiff in the reusables
+          instructions:
+            files:
+              - .github/workflows/cpp-dynamic.yml
+              - .github/workflows/cpp-quality.yml
+              - .github/workflows/cpp-tests.yml
+          verification:
+            - Every default container_image is the released digest
+          guardrail_refs:
+            - CI-062
+        - id: CPPD-TOOLS-001-T7
+          status: open
+          title: Add the abidiff job with the previous tag as the baseline
+          instructions:
+            files:
+              - .github/workflows/cpp-quality.yml
+              - fixtures/abi/
+              - scripts/run-abidiff.sh
+          verification:
+            - A changed struct layout fails, an added function passes
+          guardrail_refs:
+            - CPP-API-011
+            - CI-035
+        - id: CPPD-TOOLS-001-T8
+          status: open
+          title: Add the benchmark job once the profile has the delta key
+          instructions:
+            files:
+              - .github/workflows/cpp-tests.yml
+              - fixtures/benchmark/
+              - scripts/bench-compare.py
+          verification:
+            - A benchmark that moves past the profile delta fails
+            - Blocked until the guardrails C++ profile has benchmark_max_delta_pct
+          guardrail_refs:
+            - CPP-PERF-004
+            - CI-022
+        - id: CPPD-TOOLS-001-T9
+          status: open
+          title: Run cppcheck and clang-tidy on the same translation units
+          instructions:
+            files:
+              - .github/workflows/cpp-quality.yml
+          verification:
+            - Both tools list the same files; the changelog names it as stricter
+          guardrail_refs:
+            - CPP-LINT-005
     - id: CPPD-REQUIRED-001
       status: open
       title: Block a merge on every failed job and test the workflows from another repository

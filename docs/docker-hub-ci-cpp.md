@@ -2,7 +2,7 @@
 
 Short-lived C++ analysis image. Debian 13 owns the unsuffixed tags (Clang 18,
 libc++, CMake, Ninja, vcpkg, cppcheck, clang-tidy/format, Doxygen, gcovr,
-lizard, Metrix++, valgrind). Alpine 3.24 is the `-alpine` variant (Clang 20,
+lizard, Metrix++, valgrind, abidiff). Alpine 3.24 is the `-alpine` variant (Clang 20,
 because Alpine libc++ is LLVM 22) and carries the same vcpkg. Not a product
 runtime — no `HEALTHCHECK`. graphviz and cloc are not installed.
 
@@ -94,6 +94,7 @@ docker run --rm \
 | gcovr / llvm-cov | Coverage |
 | lizard / Metrix++ / Doxygen / libclang | Complexity and API doc coverage |
 | valgrind | Dynamic analysis |
+| abidiff (libabigail 2.6) | ABI comparison against a previous release. Debian only |
 | vcpkg `434307da` | `/opt/vcpkg`. Triplet `x64-linux-libcxx` at `/opt/vcpkg-triplets` |
 
 The 6.3.0 rows do not include vcpkg. 6.4.0 is the first tag that does. Not included: OpenCV and Eigen 3.4. Those stay on `ci-cpp-opencv`.

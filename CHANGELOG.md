@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- ci-cpp Debian ships abidiff from libabigail 2.6 (`abigail-tools`), for the ABI check of CPP-API-011. The Alpine variant and ci-cpp-opencv do not have it (CPPD-TOOLS-001).
+
 ## [6.11.0] - 2026-12-22
 
 ### Changed (stricter)
