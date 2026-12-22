@@ -19,6 +19,8 @@ echo "==> submodule pins (SC-DEP-004)"
 sh scripts/check-submodule-pins.sh
 echo "==> scripts_ref guard (CI-034)"
 python3 scripts/check-scripts-ref-steps.py
+echo "==> gate aggregator cases (CI-035)"
+sh scripts/check-gate-aggregate.sh
 echo "==> vendored thresholds"
 bash scripts/check-threshold-drift.sh
 
