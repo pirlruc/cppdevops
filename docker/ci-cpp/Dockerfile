@@ -19,7 +19,7 @@ RUN find /opt/venv -type d -name '__pycache__' -exec rm -rf {} +
 FROM dhi.io/python:3.13-debian13-dev@sha256:18f6171c15cd8c20ee977114a210b65d699485d62f5b63961a96b8f8f44bd647
 
 LABEL org.opencontainers.image.title="ci-cpp" \
-      org.opencontainers.image.description="C++ analysis toolchain: Clang 18, libclang, libc++, CMake, Ninja, vcpkg, cppcheck, clang-tidy, Doxygen, gcovr, lizard, Metrix++, valgrind. Debian 13. Non-root 1000:1000, linux/amd64." \
+      org.opencontainers.image.description="C++ analysis toolchain: Clang 18, libclang, libc++, CMake, Ninja, vcpkg, cppcheck, clang-tidy, Doxygen, gcovr, lizard, Metrix++, valgrind, abidiff. Debian 13. Non-root 1000:1000, linux/amd64." \
       org.opencontainers.image.source="https://github.com/pirlruc/cppdevops" \
       org.opencontainers.image.vendor="pirlruc" \
       org.opencontainers.image.licenses="MIT"
@@ -40,6 +40,11 @@ USER root
 # libc. Extract the deb so the amd64 sanitizer runtimes are present.
 # The base image ships an older gcc-14-base. Current clang depends on
 # +deb13u0+dhi9, which apt treats as a downgrade of that trio.
+# abidiff is copied out of abigail-tools on its own. The package depends
+# on python3-git and python3-libarchive-c for abidb and the package
+# comparers, which this image does not ship.
+# apt-get download writes to the working directory. The base image's is /.
+WORKDIR /tmp
 ARG VCPKG_COMMIT=434307da09bc05b2c86996dccc8b2351fc0d5d37
 ARG VCPKG_SHA256=4198c355178260dd4875a21eb843fb83f81beb7597c7f37a7494779871510cde
 RUN apt-get update \
@@ -67,10 +72,13 @@ RUN apt-get update \
       unzip=6.0-29+deb13u1+dhi1 \
       pkgconf=1.8.1-4+deb13u0+dhi1 \
       nasm=2.16.03-1 \
- && apt-get download libclang-rt-18-dev=1:18.1.8-18+b1 \
+      libabigail5=2.6-2 \
+ && apt-get download libclang-rt-18-dev=1:18.1.8-18+b1 abigail-tools=2.6-2 \
  && dpkg-deb -x libclang-rt-18-dev_*.deb /tmp/rt \
  && cp -a /tmp/rt/usr/. /usr/ \
- && rm -rf /tmp/rt /tmp/libclang-rt-18-dev_*.deb /var/lib/apt/lists/* \
+ && dpkg-deb -x abigail-tools_*.deb /tmp/abi \
+ && install -m 0755 /tmp/abi/usr/bin/abidiff /usr/bin/abidiff \
+ && rm -rf /tmp/rt /tmp/abi /tmp/libclang-rt-18-dev_*.deb /tmp/abigail-tools_*.deb /var/lib/apt/lists/* \
  && mkdir -p /usr/local/bin \
  && ln -sf /usr/bin/clang-18 /usr/local/bin/clang \
  && ln -sf /usr/bin/clang++-18 /usr/local/bin/clang++ \

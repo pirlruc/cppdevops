@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- ci-cpp Debian ships abidiff from libabigail 2.6, for the ABI check of CPP-API-011. Only the `abidiff` binary is copied from `abigail-tools`, without the Python modules its other tools need. The Alpine variant and ci-cpp-opencv do not have it (CPPD-TOOLS-001).
+
+### Fixed
+
+- The ci-cpp Debian build left the downloaded `libclang-rt-18-dev` package (3.5 MB) in `/`, because the cleanup removed it from `/tmp`. The download now runs in `/tmp`, and the structure test fails on any `.deb` left near the root.
+
 ## [6.11.1] - 2026-12-22
 
 ### Changed (stricter)
