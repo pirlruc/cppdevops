@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed (stricter)
+
+- Each reusable that checks out cppdevops scripts accepts `scripts_ref` only as a full commit SHA or a release tag such as `v6.13.0`, and checks it before the checkout. A branch name fails the job, because these jobs hold secrets (CI-034). An empty `scripts_ref` still fails for a cross-repo caller.
+
+### Fixed
+
+- `cpp-fuzz` passes the build and run outcomes to its gate through `env:` instead of expanding them inside the script (CI-037).
+
+### Added
+
+- `scripts/check-scripts-ref-steps.py` keeps the ten copies of the scripts_ref check equal, checks that each comes before its checkout, and runs it against good and bad refs. Self-CI (`pins`) and local CI run it.
+
 ## [6.13.0] - 2026-12-22
 
 ### Added

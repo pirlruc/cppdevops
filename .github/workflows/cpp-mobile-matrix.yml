@@ -75,6 +75,35 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check scripts_ref (CI-034)
+        env:
+          SCRIPTS_REF: ${{ inputs.scripts_ref }}
+          REPO: ${{ github.repository }}
+        working-directory: ${{ github.workspace }}
+        run: |
+          ref="${SCRIPTS_REF}"
+          if [ -z "${ref}" ]; then
+            if [ "${REPO}" != "pirlruc/cppdevops" ]; then
+              echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
+              exit 1
+            fi
+            exit 0
+          fi
+          # These jobs hold secrets, so a branch name is refused (CI-034).
+          ok=no
+          case "${ref}" in
+            *[!0-9a-f]*) ;;
+            *) if [ "${#ref}" -eq 40 ]; then ok=yes; fi ;;
+          esac
+          case "${ref}" in
+            v[0-9]*.[0-9]*.[0-9]*)
+              case "${ref#v}" in *[!0-9.]*) ;; *) ok=yes ;; esac ;;
+          esac
+          if [ "${ok}" != yes ]; then
+            echo "CI-034: scripts_ref must be a full commit SHA or a release tag such as v6.13.0, not '${ref}'" >&2
+            exit 1
+          fi
+
       - name: Checkout cppdevops smoke sources
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -87,18 +116,6 @@ jobs:
             scripts/mobile-smoke
             scripts/gate-aggregate.sh
           sparse-checkout-cone-mode: false
-
-      - name: Require scripts_ref for cross-repo callers (CI-034)
-        env:
-          SCRIPTS_REF: ${{ inputs.scripts_ref }}
-          REPO: ${{ github.repository }}
-        working-directory: ${{ github.workspace }}
-        run: |
-          if [ "${REPO}" != "pirlruc/cppdevops" ] && [ -z "${SCRIPTS_REF}" ]; then
-            echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
-            exit 1
-          fi
-
 
       - name: Android NDK release name
         id: ndk_release
@@ -166,6 +183,35 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check scripts_ref (CI-034)
+        env:
+          SCRIPTS_REF: ${{ inputs.scripts_ref }}
+          REPO: ${{ github.repository }}
+        working-directory: ${{ github.workspace }}
+        run: |
+          ref="${SCRIPTS_REF}"
+          if [ -z "${ref}" ]; then
+            if [ "${REPO}" != "pirlruc/cppdevops" ]; then
+              echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
+              exit 1
+            fi
+            exit 0
+          fi
+          # These jobs hold secrets, so a branch name is refused (CI-034).
+          ok=no
+          case "${ref}" in
+            *[!0-9a-f]*) ;;
+            *) if [ "${#ref}" -eq 40 ]; then ok=yes; fi ;;
+          esac
+          case "${ref}" in
+            v[0-9]*.[0-9]*.[0-9]*)
+              case "${ref#v}" in *[!0-9.]*) ;; *) ok=yes ;; esac ;;
+          esac
+          if [ "${ok}" != yes ]; then
+            echo "CI-034: scripts_ref must be a full commit SHA or a release tag such as v6.13.0, not '${ref}'" >&2
+            exit 1
+          fi
+
       - name: Checkout cppdevops smoke sources
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -178,18 +224,6 @@ jobs:
             scripts/mobile-smoke
             scripts/gate-aggregate.sh
           sparse-checkout-cone-mode: false
-
-      - name: Require scripts_ref for cross-repo callers (CI-034)
-        env:
-          SCRIPTS_REF: ${{ inputs.scripts_ref }}
-          REPO: ${{ github.repository }}
-        working-directory: ${{ github.workspace }}
-        run: |
-          if [ "${REPO}" != "pirlruc/cppdevops" ] && [ -z "${SCRIPTS_REF}" ]; then
-            echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
-            exit 1
-          fi
-
 
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:

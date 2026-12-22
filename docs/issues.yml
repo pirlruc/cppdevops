@@ -2028,3 +2028,33 @@ milestones:
           - .github/workflows/ci-cpp-image.yml
         verification:
         - cosign verify passes for latest after the next scheduled rebuild
+    - id: CPPD-REFGUARD-001
+      status: done
+      title: Accept only a commit or a tag as scripts_ref in jobs that hold secrets
+      decision: In the context of the reusables that check out cppdevops scripts at a caller input, facing
+        a check that only refused an empty input and ran after the checkout, we decided to accept a full
+        commit SHA or a release tag and to check before the checkout, to achieve the CI-034 rule for jobs
+        that hold secrets, accepting ten inline copies kept equal by a script.
+      overview:
+        problem: The ten "Require scripts_ref" steps refused only an empty input from another repository,
+          and ran after the scripts checkout. A branch name passed, although the jobs hold secrets. Code
+          scanning also reported two step outcomes expanded inside a cpp-fuzz script.
+        goal: Each scripts checkout is preceded by a check that accepts only a full commit SHA or a release
+          tag, and a script proves the copies are equal and correct.
+      acceptance_criteria:
+      - A branch name as scripts_ref fails before the checkout
+      - Every copy of the check has the same body, and self-CI fails when one differs
+      - No step expands an expression inside run
+      guardrail_refs:
+      - CI-034
+      - CI-037
+      tasks:
+      - id: CPPD-REFGUARD-001-T1
+        status: done
+        title: Move and tighten the scripts_ref checks
+        instructions:
+          files:
+          - .github/workflows/
+          - scripts/check-scripts-ref-steps.py
+        verification:
+        - python3 scripts/check-scripts-ref-steps.py passes, and fails on the previous workflows
