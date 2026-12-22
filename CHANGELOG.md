@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.16.0] - 2026-12-22
+
+Workflow release: no image is republished.
+
 ### Fixed
 
 - The template header-filter check of v6.15.0 cites CPP-LINT-002 (header-aware analysis through translation units). It cited CPP-LINT-005, which is the include-cleaner rule.

@@ -6,7 +6,7 @@
 |-------|-------|
 | **Folder** | cppdevops |
 | **Remote** | <https://github.com/pirlruc/cppdevops> |
-| **Branch** | `main`. Published tip is **v6.15.0** after this release. Guardrails 1.23.0, scaffold 1.23.0, commondevops v6.30.0 (`08a55ed`). Every containerdevops pin is 6.25.0 (`268d431`). `ci-cpp-image.yml` calls `container-image-pipeline` once per image name. v6.11.1 wrote back the 6.11.0 digests and turned on `verify_signature` on every rescan (CPPD-WAVE6-001-T3 closes after one green dispatch of `cppdevops-security.yml`). Hub updates `ci-cpp` and `ci-cpp-opencv` only. |
+| **Branch** | `main`. Published tip is **v6.16.0** after this release. Guardrails 1.23.0, scaffold 1.23.0, commondevops v6.30.0 (`08a55ed`). Every containerdevops pin is 6.25.0 (`268d431`). `ci-cpp-image.yml` calls `container-image-pipeline` once per image name. v6.11.1 wrote back the 6.11.0 digests and turned on `verify_signature` on every rescan (CPPD-WAVE6-001-T3 closes after one green dispatch of `cppdevops-security.yml`). Hub updates `ci-cpp` and `ci-cpp-opencv` only. |
 | **Role** | Reusable GitHub Actions workflows + C++ library bootstrap templates/scripts + `ci-cpp` image |
 | **Type** | CI infrastructure (not a C++ library) |
 
@@ -112,7 +112,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
 - Coverage counts `include|src` and `modules/*/include|src`. If the image has gcovr but no `llvm-cov` or `gcov`, and the job is root, `check-coverage.sh` installs `llvm-18`.
 - `cpp-codeql` `vcpkg_max_concurrency` is empty by default. heimdallcv sets `1` because a traced Ceres build on `ubuntu-24.04` exited 137.
 - `cpp-release.yml` grants `attestations: write` because `common-release.yml` requests it. `cpp-infra.yml` and `cpp-security.yml` forward `secrets.checkout_token` into commondevops.
-- clang-format, cpplint, clang-tidy, cppcheck and lizard read `scripts/lint-units.sh` (`include/`, `src/`, and both under each `modules/*/`; `find` does not follow the links of a modular `include/`). An empty list fails (CI-035). heimdallcv is the first caller with module folders: on its first run with v6.16.0 it gets 19 unformatted files, 28 cpplint errors, 64 cppcheck findings and 4 lizard warnings, plus clang-tidy (not measured locally). clang-tidy reports on a `.tpp` only through the header that includes it, and only when `HeaderFilterRegex` matches the `.tpp` path. `lint-units.sh check-templates` reads the regex with `clang-tidy --dump-config` and fails CPP-LINT-002 otherwise. Callers whose regex ends in `\.hpp$` fail from v6.15.0 (stricter).
+- clang-format, cpplint, clang-tidy, cppcheck and lizard read `scripts/lint-units.sh` (`include/`, `src/`, and both under each `modules/*/`; `find` does not follow the links of a modular `include/`). An empty list fails (CI-035). heimdallcv is the first caller with module folders: on its first run with v6.16.0 it gets 19 unformatted files, 28 cpplint errors, 64 cppcheck findings and 4 lizard warnings, plus clang-tidy (not measured locally). Its issue is LINTMOD-001. clang-tidy reports on a `.tpp` only through the header that includes it, and only when `HeaderFilterRegex` matches the `.tpp` path. `lint-units.sh check-templates` reads the regex with `clang-tidy --dump-config` and fails CPP-LINT-002 otherwise. Callers whose regex ends in `\.hpp$` fail from v6.15.0 (stricter).
 - `cppdevops-security.yml` `registry` runs the containerdevops sweep on ci-cpp and ci-cpp-opencv in list mode. It needs `packages: write` even to list. Never pass `delete: true` without approval.
 - `cpp-devcontainer` pins containerdevops `0be6d42`. That revision downloads the public script archive for a Dependabot pull request. The older pin skipped the checkout and hadolint never started.
 
@@ -162,7 +162,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
 1. CPPD-BASEAGE-001: between 2027-01-06 and 2027-01-15, pin bases created on or after 2026-12-21 (take #245's changes), build and scan locally, publish and write the digests back, so the 2027-01-20 scheduled rebuild passes the DOCKER-BUILD-006 age gate. On 2026-12-22 no newer base existed: DHI python 2026-12-12, ubuntu 24.04 2026-12-14. #245 now fails `image-guard` by design. T8 (Benchmark) starts when the guardrails profile has the delta key.
 2. CPPD-HDRTIDY-001: a header-only library still skips clang-tidy, because configure with tests off writes no translation unit.
 3. The first caller that turns on `abi_check` is the first real run of the baseline worktree, the two builds and the report upload. Self-CI has no tagged library. Watch that run.
-4. Callers move to v6.15.0 (CPPDEVOPS-001 is filed in each of the nine libraries) to get `run_tsan`, `include_cleaner`, `property_test_label` and `abi_check`. A caller whose `HeaderFilterRegex` matches only `.hpp` adds `tpp` first: mimir-cpp and edda-cpp fail without it. Each is off by default. `scripts_ref` must be a full SHA or a `vX.Y.Z` tag.
+4. Callers move to v6.16.0 (CPPDEVOPS-001 is filed in each of the nine libraries) to get `run_tsan`, `include_cleaner`, `property_test_label` and `abi_check`. A caller whose `HeaderFilterRegex` matches only `.hpp` adds `tpp` first: mimir-cpp and edda-cpp fail without it. Each is off by default. `scripts_ref` must be a full SHA or a `vX.Y.Z` tag.
 5. CPPD-SCAN-001 stays open. The Ubuntu pin is only in `docker/ci-cpp-opencv/Dockerfile`. Do not leave 24.04. Do not retag v6.3.0 through v6.3.2.
 6. Library callers pass `run_ios: false`. iOS is a recorded `CPP-BUILD-010` deviation.
 7. The weekly token audit passes the three read tokens. `SCORECARD_TOKEN` is not set. Expiries were confirmed on 2026-10-23.
@@ -196,6 +196,7 @@ gitconfig under `RUNNER_TEMP`.
 
 ## Recent history
 
+- 2026-12-22: **v6.16.0**: module folders in every static check (CPPD-MODLINT-001, stricter), the harness case file (CPPD-REQUIRED-001), CPP-LINT-002 citation. No image publish.
 - 2026-12-22: CPPD-REQUIRED-001-T2: `fixtures/harness/cases.yml`; the first push from containerdevops (run 51081817604) passed, each fail case on its own finding.
 - 2026-12-22: `feature-lint-modules`: every static check of cpp-quality reads the module folders, and an empty list fails (CPPD-MODLINT-001, stricter). Before, heimdallcv's 103 module files were never linted.
 - 2026-12-22: **v6.15.0** (`feature-wave15-tools`) gives cppcheck and clang-tidy one unit list and fails a `.tpp` that `HeaderFilterRegex` misses (CPPD-TOOLS-001-T9, stricter), adds the image guard (CPPD-IMGGUARD-001) and the registry sweep in list mode, and pins commondevops v6.30.0 and containerdevops 6.25.0. No image publish.
@@ -299,6 +300,8 @@ gitconfig under `RUNNER_TEMP`.
 - 2026-11-03: Image consolidation on `feature-image-consolidation`. vcpkg folds into Debian and Alpine `ci-cpp`. `ci-cpp-opencv` gains a uv venv and llvm-cov. `ci-cpp-ubuntu` and `ci-cpp-vcpkg` directories are removed. Do not merge PRs #174 or #169. Do not `workflow_dispatch` with `publish: true`. Publish happens from the 6.4.0 release event. v6.4.1 is the later digest write-back and must not republish.
 
 - 2026-11-03: v6.4.0 published the folded images. v6.4.1 records the linux/amd64 manifests and does not republish. Debian `sha256:3f477649…`, Alpine `sha256:817f7935…`, OpenCV `sha256:5c603b88…`.
+
+*Last updated: 2026-12-22 — v6.16.0: module folders in every static check, harness case file.*
 
 *Last updated: 2026-12-22 — v6.15.0: one lint unit list, `.tpp` header-filter check, image guard, registry sweep (list mode), commondevops v6.30.0 and containerdevops 6.25.0.*
 
