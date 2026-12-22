@@ -99,7 +99,7 @@ jobs:
       blocking: ${{ inputs.blocking }}
       working_directory: ${{ inputs.library_path }}
       scripts_ref: a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
-      container_image: ghcr.io/pirlruc/ci-lint@sha256:3ed6d8dcbb08abf82e563630f2c1218cf0e8f33bb883ed46770e147113af48b0
+      container_image: ghcr.io/pirlruc/ci-lint@sha256:2794301842c92ac6c63b75bdae7ca4f833f4cc4d20ca28b23664bf0414af38b3
       container_username: ${{ inputs.container_username }}
     secrets:
       checkout_token: ${{ secrets.checkout_token }}
@@ -119,7 +119,7 @@ jobs:
       working_directory: ${{ inputs.library_path }}
       scripts_ref: a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
       upload_sarif: ${{ inputs.upload_sarif }}
-      container_image: ghcr.io/pirlruc/ci-supply-chain@sha256:cceea28e7719138294d11396fa3b9ebdb078d5997de6b4454b9e3f14e33d5133
+      container_image: ghcr.io/pirlruc/ci-supply-chain@sha256:9fd6f9e490cd81c60a4e8f71d31467f461ae3b075bda9c19f5eb05212e72fe47
       container_username: ${{ inputs.container_username }}
     secrets:
       checkout_token: ${{ secrets.checkout_token }}

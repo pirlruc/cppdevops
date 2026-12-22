@@ -6,7 +6,7 @@
 |-------|-------|
 | **Folder** | cppdevops |
 | **Remote** | <https://github.com/pirlruc/cppdevops> |
-| **Branch** | `main`. Published tip is **v6.10.0** after this release. Guardrails 1.23.0, scaffold 1.23.0, commondevops v6.29.0 (`a67a2a7`). Every containerdevops pin is 6.24.1 (`451d04d`). `ci-cpp-image.yml` calls `container-image-pipeline` once per image name. v6.11.1 writes back the new digests and turns on `verify_signature` (CPPD-WAVE6-001-T3). Hub updates `ci-cpp` and `ci-cpp-opencv` only. |
+| **Branch** | `main`. Published tip is **v6.11.1** after this release. Guardrails 1.23.0, scaffold 1.23.0, commondevops v6.29.0 (`a67a2a7`). Every containerdevops pin is 6.24.1 (`451d04d`). `ci-cpp-image.yml` calls `container-image-pipeline` once per image name. v6.11.1 wrote back the 6.11.0 digests and turned on `verify_signature` on every rescan (CPPD-WAVE6-001-T3 closes after one green dispatch of `cppdevops-security.yml`). Hub updates `ci-cpp` and `ci-cpp-opencv` only. |
 | **Role** | Reusable GitHub Actions workflows + C++ library bootstrap templates/scripts + `ci-cpp` image |
 | **Type** | CI infrastructure (not a C++ library) |
 
@@ -26,7 +26,7 @@ contexts `docker/ci-cpp/` (Debian and Alpine, both with vcpkg) and
 
 Standalone library callers should pin `pirlruc/cppdevops@<sha>` (`CI-018`)
 and pass the same value as `scripts_ref`. The published analysis image is
-ci-cpp 6.8.0 Debian. Actions pins the linux/amd64 manifest.
+ci-cpp 6.11.0 Debian. Actions pins the linux/amd64 manifest.
 Hub/Packages, one page per image:
 [`docs/docker-hub-ci-cpp.md`](docker-hub-ci-cpp.md),
 [`docs/docker-hub-ci-cpp-ubuntu.md`](docker-hub-ci-cpp-ubuntu.md),
@@ -45,7 +45,7 @@ Contract reference: [`docs/workflows.md`](workflows.md).
 | `.github/scaffold` | tag **1.23.0** → `6147210a9d803e4d94833f325843cd50dc27fa9b` |
 | commondevops `uses:` and `scripts_ref` | **v6.29.0** `a67a2a71f9af7da3cea06e3ed1aed2aa25925a44`, one pin everywhere (CI-034) |
 | containerdevops `uses:` | **6.24.1** `451d04db5207cde496fc0f8737f934a21fc9e5d5` (image pipeline, hub description, devcontainer) |
-| Published images | The digests are in the "Image digests" sections of the newest GitHub Release. The scheduled rescans read them from there. Reusable defaults pin the 6.8.0 `linux/amd64` manifests |
+| Published images | The digests are in the "Image digests" sections of the newest GitHub Release. The scheduled rescans read them from there. Reusable defaults pin the 6.11.0 `linux/amd64` manifest (`c9d3e625…`). `cpp-security` and `cpp-infra` pin the ci-lint and ci-supply-chain digests that commondevops v6.29.0 uses |
 
 ## Delivery status
 
@@ -177,6 +177,8 @@ gitconfig under `RUNNER_TEMP`.
 
 ## Recent history
 
+- 2026-12-22: **v6.11.1** writes the 6.11.0 digests into the reusables and docs, moves ci-lint and ci-supply-chain to the commondevops v6.29.0 digests, and turns on `verify_signature` for the six rescans.
+- 2026-12-22: **v6.11.0** publishes ci-cpp and ci-cpp-opencv through the containerdevops pipeline (CPPD-PUBSAFE-001, CPPD-BASE-001). Signatures verified with cosign.
 - 2026-12-22: **v6.10.0** (`feature-ops-baseline`) moves guardrails and scaffold to 1.23.0 and commondevops to v6.29.0, adopts `ops-repo-ci`, the required job and the security orchestrator, and gives every reusable a per-caller concurrency group (CPPD-GATEFIX-001, CPPD-REQUIRED-001-T1).
 - 2026-11-23: **v6.8.0** pins guardrails 1.17.0, scaffold 1.14.0, and containerdevops 6.7.0. CodeQL does not request `security-events: write`. gcc-14-base is `dhi9`.
 - 2026-10-28: **v6.3.2** grants `actions: read` on the CodeQL job so `codeql-action/analyze` can read the workflow run. No image republish. Do not move v6.1.0 through v6.3.1.
@@ -301,4 +303,4 @@ gitconfig under `RUNNER_TEMP`.
 
 *Last updated: 2026-11-07 — vcpkg is not on the host PATH, so local cpp-registry verify stopped.*
 
-*Last updated: 2026-12-22 — v6.10.0 branch. Guardrails and scaffold 1.23.0, commondevops v6.29.0, ops-repo-ci and the required job, per-caller concurrency groups, security orchestrator.*
+*Last updated: 2026-12-22 — v6.11.1 digest write-back and signature checks on the rescans.*

@@ -22,16 +22,24 @@ this image. OpenCV stays on
 
 ### Tags
 
-Current rows are release 6.8.0. Index digests are the tag. Actions rows are
+Current rows are release 6.11.0. Index digests are the tag. Actions rows are
 the `linux/amd64` image manifests. Actions `container:` pins the platform
 manifest, not the tag index.
 
 | Tag | Digest |
 |-----|--------|
-| `6.8.0` / `6.8.0-debian` / `latest` / `latest-debian` | `sha256:e10a4d70f2e27322e2af787a7cf5c0b50d651f50e17e50ce71b9056dd1d28305` (tag index) |
-| `6.8.0` `linux/amd64` (Actions) | `sha256:c805d32471c3d05997922ee7ffdf1f4cf3fc6cfbf09a5eaf4cbbae0639786e84` |
-| `6.8.0-alpine` / `latest-alpine` | `sha256:d39e93dc20fb688f2ca9fafecf43d0e33d0387fa2672638141803887bbe20bc2` (tag index) |
-| `6.8.0-alpine` `linux/amd64` (Actions) | `sha256:fe26b9e8731a5d47c1b241f60f0d082c44bac4f85874ae3a414a5434f411e815` |
+| `6.11.0` / `6.11.0-debian` / `latest` / `latest-debian` | `sha256:fe9b49f156d71c6432ded532b22c9a875adc3066cae3e7c85ef919e6b1bf4fe9` (tag index) |
+| `6.11.0` `linux/amd64` (Actions) | `sha256:c9d3e625d9f3d5ecf1eac673309a232b3db85854bc5a29ecdab63daf553851c6` |
+| `6.11.0-alpine` / `latest-alpine` | `sha256:51f80d89f01ca303b5ae58b2ec998283e360f199f0f8ae69d68643eb83bb4625` (tag index) |
+| `6.11.0-alpine` `linux/amd64` (Actions) | `sha256:dfb812cc4775d558c997446b30854aa92b053fb32b14877d581dc450b72900ff` |
+| `6.10.0` / `6.10.0-debian` | Previous Debian. `sha256:78630e7738db2b5f4ec8526b228ae4d282ad482a03ff14def83d985712d60d5e` (tag index) |
+| `6.10.0` `linux/amd64` | `sha256:857ab632cb335e2548c1305ae7ffc2bdcb444ffafdb0ff913dcd7a049ecd3d49` |
+| `6.10.0-alpine` | Previous Alpine. `sha256:fdb43d9da95bec25529ac026e74983f30d02e90231a9f970558301c295c7cfaf` (tag index) |
+| `6.10.0-alpine` `linux/amd64` | `sha256:d5b840844cf87c2fa07fb436b9c902e565d8538bdf44ae343e1b7cd37cec0fdd` |
+| `6.8.0` / `6.8.0-debian` | Previous Debian. `sha256:e10a4d70f2e27322e2af787a7cf5c0b50d651f50e17e50ce71b9056dd1d28305` (tag index) |
+| `6.8.0` `linux/amd64` | `sha256:c805d32471c3d05997922ee7ffdf1f4cf3fc6cfbf09a5eaf4cbbae0639786e84` |
+| `6.8.0-alpine` | Previous Alpine. `sha256:d39e93dc20fb688f2ca9fafecf43d0e33d0387fa2672638141803887bbe20bc2` (tag index) |
+| `6.8.0-alpine` `linux/amd64` | `sha256:fe26b9e8731a5d47c1b241f60f0d082c44bac4f85874ae3a414a5434f411e815` |
 | `6.4.0` / `6.4.0-debian` | Previous Debian. `sha256:49d8078eaab4aab93114b9773dea66d51424849adf86633882cab5e1a75699f9` (tag index) |
 | `6.4.0` `linux/amd64` (Actions) | `sha256:3f4776490bcf197fc10983e416443d01f365134df44110c24176f5b2ded09475` |
 | `6.4.0-alpine` | Previous Alpine. `sha256:2665aeaa0f9eb9b0a355a1216671724227cf21f5eaa4da7592a0d2f9fc78520d` (tag index) |
@@ -58,16 +66,16 @@ Debian owns the unsuffixed tags. Prefer a digest in production. `latest` is
 never the only tag.
 
 ```bash
-docker pull pirlruc/ci-cpp:6.8.0
-docker pull pirlruc/ci-cpp:6.8.0-alpine
-docker pull pirlruc/ci-cpp@sha256:c805d32471c3d05997922ee7ffdf1f4cf3fc6cfbf09a5eaf4cbbae0639786e84
+docker pull pirlruc/ci-cpp:6.11.0
+docker pull pirlruc/ci-cpp:6.11.0-alpine
+docker pull pirlruc/ci-cpp@sha256:c9d3e625d9f3d5ecf1eac673309a232b3db85854bc5a29ecdab63daf553851c6
 ```
 
 ## Quick start
 
 ```bash
 docker run --rm -v "$PWD:/workspace:ro" -w /workspace \
-  pirlruc/ci-cpp:6.8.0 \
+  pirlruc/ci-cpp:6.11.0 \
   clang++ --version
 ```
 
@@ -80,7 +88,7 @@ docker run --rm \
   --security-opt no-new-privileges \
   --tmpfs /tmp:rw,noexec,nosuid,size=256m \
   -v "$PWD:/workspace:ro" -w /workspace \
-  pirlruc/ci-cpp:6.8.0 \
+  pirlruc/ci-cpp:6.11.0 \
   clang++ --version
 ```
 
@@ -101,7 +109,7 @@ The 6.3.0 rows do not include vcpkg. 6.4.0 is the first tag that does. Not inclu
 ## Verify a publish
 
 ```bash
-docker pull pirlruc/ci-cpp@sha256:32d74a33b346770271e26a640cf7261751285bf4f2095d56fa6658a7f4b61ef1
+docker pull pirlruc/ci-cpp@sha256:c9d3e625d9f3d5ecf1eac673309a232b3db85854bc5a29ecdab63daf553851c6
 ```
 
 Signing runs while the repository is public. It stops if the repository
