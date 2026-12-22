@@ -1682,7 +1682,7 @@ milestones:
             - CPP-API-011
             - DOCKER-BUILD-006
         - id: CPPD-TOOLS-001-T3
-          status: open
+          status: done
           title: Add the run_tsan input to cpp-dynamic with pass and fail fixtures
           instructions:
             files:

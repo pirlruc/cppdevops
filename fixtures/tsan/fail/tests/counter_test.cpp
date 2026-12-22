@@ -1,0 +1,23 @@
+// Two threads add to one counter. The exit code is 0 when the final
+// count is the sum of both threads' increments.
+#include <thread>
+
+namespace {
+
+constexpr int kIterations = 10000;
+
+}  // namespace
+
+int main() {
+    int counter = 0;
+    auto work = [&counter] {
+        for (int i = 0; i < kIterations; ++i) {
+            ++counter;
+        }
+    };
+    std::thread first(work);
+    std::thread second(work);
+    first.join();
+    second.join();
+    return counter == 2 * kIterations ? 0 : 1;
+}

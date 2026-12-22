@@ -21,5 +21,13 @@ echo "==> vendored thresholds"
 bash scripts/check-threshold-drift.sh
 
 # threshold-drift ran above; the local runner has no token for the private
-# guardrails.
-sh scripts/run-ops-local.sh .github/workflows/cppdevops-ci.yml --skip threshold-drift
+# guardrails. The fixtures job needs a registry login, so the cases run
+# below with an image that is already local.
+sh scripts/run-ops-local.sh .github/workflows/cppdevops-ci.yml --skip threshold-drift fixtures
+
+echo "==> fixture pass and fail cases (CPPD-TOOLS-001)"
+# The ci-cpp digest that the reusables default to, unless overridden. The
+# script never pulls: pull it first (docker login ghcr.io) or set
+# CPPDEVOPS_FIXTURE_IMAGE to a local build of docker/ci-cpp.
+fixture_image="${CPPDEVOPS_FIXTURE_IMAGE:-$(grep -oE 'ghcr\.io/pirlruc/ci-cpp@sha256:[0-9a-f]{64}' .github/workflows/cpp-dynamic.yml | sort -u)}"
+sh scripts/check-fixtures.sh --image "${fixture_image}" tsan

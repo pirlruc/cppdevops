@@ -130,6 +130,42 @@ jobs:
       - name: Drift-check vendored C++ thresholds
         run: bash scripts/check-threshold-drift.sh
 
+  # Each fixtures/<tool> pair must give its known result in the ci-cpp image
+  # that the reusables default to: pass exits 0, fail fails with the tool's
+  # finding (CPPD-TOOLS-001). abi joins when that digest ships abidiff (T6).
+  fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Pull the default ci-cpp digest
+        id: image
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          image="$(grep -oE 'ghcr\.io/pirlruc/ci-cpp@sha256:[0-9a-f]{64}' .github/workflows/cpp-dynamic.yml | sort -u)"
+          if [ "$(printf '%s\n' "${image}" | wc -l)" -ne 1 ] || [ -z "${image}" ]; then
+            echo "::error::cpp-dynamic.yml must default to exactly one ci-cpp digest (CI-062)." >&2
+            exit 1
+          fi
+          printf '%s' "${REGISTRY_TOKEN}" | docker login ghcr.io -u "${ACTOR}" --password-stdin
+          docker pull --quiet "${image}"
+          docker logout ghcr.io
+          echo "image=${image}" >> "$GITHUB_OUTPUT"
+      - name: Run the pass and fail cases
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          set -euo pipefail
+          sh scripts/check-fixtures.sh --image "${IMAGE}" tsan
+
   # One required check for every other job (CI-032, CI-044). A skipped job passes,
   # so a Dependabot pull request can still merge.
   required:
@@ -141,6 +177,7 @@ jobs:
       - scaffold
       - codeql
       - threshold-drift
+      - fixtures
     permissions: {}
     uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
     with:

@@ -31,6 +31,21 @@ on:
         required: false
         type: boolean
         default: true
+      run_tsan:
+        description: >-
+          Build with -fsanitize=thread through the library's ci-tsan preset and
+          run ctest (CPP-DYN-004). Off by default. A probe fails the job when
+          the image or runner cannot run TSan, even when blocking is false.
+        required: false
+        type: boolean
+        default: false
+      tsan_options:
+        description: >-
+          TSAN_OPTIONS for the TSan test step. Options that hide reports
+          (suppressions=, report_bugs=0, exitcode=0) fail the job (CI-067).
+        required: false
+        type: string
+        default: halt_on_error=1:second_deadlock_stack=1
       scripts_ref:
         description: Commit SHA matching the uses pin (required cross-repo, CI-034)
         required: false
@@ -95,8 +110,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # One job per container keeps one unpinned-images exception per job. TSan
+  # steps run here when run_tsan is on; the check name stays asan otherwise.
   asan:
-    if: inputs.run_asan
+    if: inputs.run_asan || inputs.run_tsan
+    name: ${{ inputs.run_tsan && (inputs.run_asan && 'asan, tsan' || 'tsan') || 'asan' }}
     runs-on: ${{ fromJSON(inputs.runs_on) }}
     # Default input is a digest. Callers that override must pass a digest too.
     # zizmor: ignore[unpinned-images]
@@ -158,6 +176,7 @@ jobs:
 
       - name: Configure ASan/UBSan (ci-asan preset)
         id: configure
+        if: inputs.run_asan
         continue-on-error: true
         working-directory: ${{ inputs.library_path }}
         run: |
@@ -169,6 +188,7 @@ jobs:
 
       - name: Test under ASan/UBSan
         id: asan_test
+        if: inputs.run_asan
         continue-on-error: true
         working-directory: ${{ inputs.library_path }}
         env:
@@ -179,7 +199,7 @@ jobs:
           ctest --test-dir build-asan --output-on-failure
 
       - name: Gate — ASan
-        if: always()
+        if: ${{ !cancelled() && inputs.run_asan }}
         env:
           ADVISORY: ${{ env.ADVISORY }}
           CONFIGURE: ${{ steps.configure.outcome }}
@@ -189,6 +209,51 @@ jobs:
           bash _cppdevops/scripts/gate-aggregate.sh \
             configure="${CONFIGURE}" \
             asan_test="${ASAN_TEST}"
+
+      - name: Probe TSan on this runner (fail closed, CI-035)
+        if: ${{ !cancelled() && inputs.run_tsan }}
+        env:
+          TSAN_OPTIONS: ${{ inputs.tsan_options }}
+        run: sh _cppdevops/scripts/probe-tsan.sh
+
+      - name: Configure TSan (ci-tsan preset)
+        id: tsan_configure
+        if: ${{ !cancelled() && inputs.run_tsan }}
+        continue-on-error: true
+        working-directory: ${{ inputs.library_path }}
+        env:
+          TESTS_OPTION: ${{ inputs.tests_option }}
+        run: |
+          set -euo pipefail
+          # CPP-DYN-004: the library's CMakePresets.json defines ci-tsan
+          # (binary dir build-tsan, -fsanitize=thread), like ci-asan.
+          set -- --preset ci-tsan -DPIRLRUC_WITH_TESTS=ON
+          if [ -n "${TESTS_OPTION}" ]; then set -- "$@" "-D${TESTS_OPTION}=ON"; fi
+          sh "${GITHUB_WORKSPACE}/_cppdevops/scripts/cmake-ci.sh" "$@"
+          cmake --build build-tsan -j
+
+      - name: Test under TSan
+        id: tsan_test
+        if: ${{ !cancelled() && inputs.run_tsan && steps.tsan_configure.outcome == 'success' }}
+        continue-on-error: true
+        working-directory: ${{ inputs.library_path }}
+        env:
+          TSAN_OPTIONS: ${{ inputs.tsan_options }}
+        run: |
+          set -euo pipefail
+          ctest --test-dir build-tsan --output-on-failure --no-tests=error
+
+      - name: Gate — TSan
+        if: ${{ !cancelled() && inputs.run_tsan }}
+        env:
+          ADVISORY: ${{ env.ADVISORY }}
+          CONFIGURE: ${{ steps.tsan_configure.outcome }}
+          TSAN_TEST: ${{ steps.tsan_test.outcome }}
+        run: |
+          set -euo pipefail
+          bash _cppdevops/scripts/gate-aggregate.sh \
+            configure="${CONFIGURE}" \
+            tsan_test="${TSAN_TEST}"
 
   valgrind:
     if: inputs.run_valgrind

@@ -78,7 +78,12 @@ from vendored thresholds; does not mutate the tracked Doxyfile).
 
 ## `cpp-dynamic.yml`
 
-ASan/UBSan (`cmake --preset ci-asan`) and valgrind memcheck (`CPP-DYN-001`).
+ASan/UBSan (`cmake --preset ci-asan`), valgrind memcheck (`CPP-DYN-001`), and
+an opt-in TSan job (`cmake --preset ci-tsan`, `CPP-DYN-004`). The library's
+`CMakePresets.json` defines `ci-tsan` with binary dir `build-tsan` and
+`-fsanitize=thread` in the compile and link flags. Before it builds, the TSan
+job compiles a program with a known race and fails closed unless TSan reports
+it, and it rejects `tsan_options` that hide reports (`CI-035`, `CI-067`).
 The memcheck step runs valgrind on each discovered `*test*` binary and **fails
 closed** when valgrind is missing or no test binary exists (`CI-035`) — it
 must not pass green as a `ctest -T memcheck` no-op.
@@ -90,6 +95,8 @@ must not pass green as a `ctest -T memcheck` no-op.
 | `run_asan` | `true` |
 | `run_valgrind` | `true` |
 | `asan_options` | `detect_leaks=1:halt_on_error=1` |
+| `run_tsan` | `false` |
+| `tsan_options` | `halt_on_error=1:second_deadlock_stack=1` |
 
 ---
 

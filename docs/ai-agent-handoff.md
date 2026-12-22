@@ -86,6 +86,11 @@ python3 .github/scaffold/scripts/issues-sync.py \
 
 ## Known pitfalls
 
+- Fixture pairs: `CPPDEVOPS_FIXTURE_IMAGE=<local ci-cpp build> sh scripts/check-ci-local.sh`, or `sh scripts/check-fixtures.sh --image IMAGE [tool...]`. The script never pulls. A fail case passes only when its check fails with that tool's finding.
+- Docker Desktop on this host does not mount paths under `/tmp`. Run container checks from a checkout under `$HOME`.
+- vcpkg in ci-cpp comes from a tarball with no `.git`, so a `vcpkg.json` with `builtin-baseline` fails at configure (`not a git repository`). The image digest pins the ports tree.
+- `vcpkg.cmake` ignores `VCPKG_DEFAULT_TRIPLET`. A manifest build needs `PreLoad.cmake` (or `-DVCPKG_TARGET_TRIPLET`) set to `x64-linux-libcxx`, or it links libstdc++ objects against libc++.
+- A new job whose `container:` comes from an input needs its own zizmor exception comment for unpinned images, which the suppression diff rejects without a deviation. The TSan steps run inside the existing `asan` job for that reason.
 - **Wednesday schedule:** The 2026-10-28 schedule run ended `startup_failure`. No Wednesday was queued after that. The workflow was disabled and enabled again at 08:23 UTC on 2026-11-24. The cron stays `17 6 * * 3`.
 - Host PATH has no `vcpkg`. `ci-cpp:debian-local` has `/opt/vcpkg/vcpkg`, and that tree has no `.git`, so `vcpkg x-ci-verify-versions` cannot read port git trees. Pointing `--vcpkg-root` at NjordLabs/cpp-registry fails because that checkout has no `scripts/vcpkg-tools.json`. Do not install vcpkg on the host.
 - Doc coverage lists headers with `os.walk(followlinks=True)` and must keep the path Clang opened. `Path.resolve()` follows an `include/` directory symlink into `modules/` and then every declaration looks private. `header_relative()` tries the opened path before the resolved path.
@@ -94,6 +99,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
 - `scripts/check-ci-local.sh` runs the commondevops jobs of `cppdevops-ci.yml` through `scripts/run-ops-local.sh`, which comes from the commondevops pin. Host Docker cannot mount `/tmp`. Retry a Docker Hub or registry timeout before changing anything.
 - A local image check runs Grype as well as Trivy. Trivy counts files a dpkg package installed as OS packages, so `--pkg-types library` skips them. Grype reports them as Python libraries, and the blocking `scan` job fails on them. abigail-tools depends on python3-git (gitpython 3.1.44, 29 high or critical advisories), so the Dockerfile copies only `abidiff` out of that package. Run `anchore/grype:v0.122.1 docker:<image> --fail-on high` with the Docker socket mounted and drop the `deb` rows.
 - `apt-get download` writes to the working directory. The ci-cpp RUN that downloads `.deb` files runs under `WORKDIR /tmp`, and the structure test fails on a `.deb` left near `/`.
+- Docker Desktop's file sharing ignores ownership, so a local fixture run cannot show that a container as uid 1000 is refused by a checkout another uid owns. The GitHub runner's checkout is such a case. `check-fixtures.sh` opens the fixture folders when the host uid is not 1000. To reproduce real ownership, copy the files into a named Docker volume, `chown` them to another uid, and run the case there.
 - The image workflows fail DOCKER-BUILD-006 when a base digest is more than 30 days old. Any edit to `ci-cpp-image.yml` triggers that build, so refresh the bases in the same pull request.
 - `cpp-dynamic.yml` input `asan_options` defaults to `detect_leaks=1:halt_on_error=1`. Callers that link the image's libstdc++ OpenCV from a libc++ test can add `alloc_dealloc_mismatch=0`.
 - Coverage counts `include|src` and `modules/*/include|src`. If the image has gcovr but no `llvm-cov` or `gcov`, and the job is root, `check-coverage.sh` installs `llvm-18`.
