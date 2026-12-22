@@ -151,6 +151,8 @@ case_rapidcheck() {
 		-DPIRLRUC_WITH_COVERAGE=ON \
 		"-DCMAKE_CXX_FLAGS=-stdlib=libc++ --coverage ${CLANG_DOC_FLAGS}"
 	step cmake --build build -j
+	# The cpp-tests check: the label exists and each test is seeded.
+	step python3 /work/scripts/check-property-tests.py build property
 	measure ctest --test-dir build -L '^property$' --no-tests=error --output-on-failure -V
 	if ! grep -qF "Using configuration: seed=20261222" "${LOG}"; then
 		tail -n 40 "${LOG}"

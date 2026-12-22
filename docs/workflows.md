@@ -61,6 +61,7 @@ CMake configure/build, CTest, coverage gate (`scripts/check-coverage.sh`).
 | `cmake_preset` | `ci-linux` |
 | `blocking` | `false` |
 | `run_ubuntu_compile` | `true`. The input stays so old callers validate. The job is a no-op and does not compile; `ci-cpp-ubuntu` stopped at 6.3.0 |
+| `property_test_label` | `""`. When set, the job fails before ctest runs unless at least one test carries this CTest label and each such test sets `RC_PARAMS` with an integer `seed=` (CPP-TEST-008, CPP-TEST-009) |
 
 ---
 

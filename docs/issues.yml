@@ -1707,7 +1707,7 @@ milestones:
             - CPP-LINT-005
             - CI-035
         - id: CPPD-TOOLS-001-T5
-          status: open
+          status: done
           title: Check that the property tests exist and use a fixed seed
           instructions:
             files:
