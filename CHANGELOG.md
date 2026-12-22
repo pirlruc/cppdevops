@@ -5,6 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed (stricter)
+
+- `cpp-quality.yml`: clang-tidy and cppcheck read one list of files from `scripts/lint-units.sh` (`*.cpp`, `*.hpp` and `*.h` under `include/` and `src/`), and cppcheck also reads each `*.tpp`. A `*.tpp` is a template body that a header includes, so clang-tidy reports on it only through that header. The clang-tidy step now fails when the `HeaderFilterRegex` of `.clang-tidy` does not match a `*.tpp` path, for example `include/<lib>/[^/]+\.hpp$`: before, clang-tidy dropped every finding in that file. Add `tpp` to the regex, for example `\.(hpp|tpp)$` (CPP-LINT-005, CPPD-TOOLS-001-T9).
+
+### Added
+
+- `fixtures/lint-units`: a pass and a fail case for the header filter of a template body, run by `check-fixtures.sh`.
+- `cppdevops-ci.yml` fails a Dependabot pull request that changes `docker/` through `common-image-guard`, and the required job needs it (CPPD-IMGGUARD-001).
+- `cppdevops-security.yml` lists the old `ci-run-*` versions of `ci-cpp` and `ci-cpp-opencv` through containerdevops `container-registry-sweep`, weekly and without deleting.
+
+### Changed
+
+- Pins commondevops v6.30.0 and containerdevops 6.25.0.
+
 ## [6.14.0] - 2026-12-22
 
 ### Changed (stricter)

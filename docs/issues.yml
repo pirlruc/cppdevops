@@ -1759,11 +1759,13 @@ milestones:
             - CPP-PERF-004
             - CI-022
         - id: CPPD-TOOLS-001-T9
-          status: open
+          status: done
           title: Run cppcheck and clang-tidy on the same translation units
           instructions:
             files:
               - .github/workflows/cpp-quality.yml
+              - scripts/lint-units.sh
+              - fixtures/lint-units/
           verification:
             - Both tools list the same files; the changelog names it as stricter
           guardrail_refs:
@@ -2058,3 +2060,81 @@ milestones:
           - scripts/check-scripts-ref-steps.py
         verification:
         - python3 scripts/check-scripts-ref-steps.py passes, and fails on the previous workflows
+    - id: CPPD-IMGGUARD-001
+      status: done
+      title: Block a Dependabot change to the image folders until it is built
+      decision: >-
+        In the context of the ci-cpp and ci-cpp-opencv images, whose build
+        needs secrets that a Dependabot pull request does not get, facing a
+        skipped build that the required job counts as green, we decided to pass
+        the image folders to common-image-guard and listing it in the needs of
+        the required job, to achieve no image change merged without a build and
+        a scan, accepting that a maintainer moves such a change to a feature
+        branch.
+      overview:
+        problem: >-
+          Dependabot #245 changes docker/ci-cpp. Both image jobs were skipped,
+          required / aggregate passed, and the pull request was mergeable.
+        goal: >-
+          The required job fails for such a pull request and names the way to
+          build it.
+      acceptance_criteria:
+      - An image-guard job calls common-image-guard with image_paths docker/, and the required job needs it
+      - The commondevops pin is the release that has common-image-guard
+      guardrail_refs:
+      - CI-032
+      - DOCKER-BUILD-006
+      tasks:
+      - id: CPPD-IMGGUARD-001-T1
+        status: done
+        title: Pin commondevops v6.30.0 and call common-image-guard
+        instructions:
+          files:
+          - .github/workflows/cppdevops-ci.yml
+        verification:
+        - check_workflow_jobs passes
+        - The local CI passes
+    - id: CPPD-BASEAGE-001
+      status: open
+      title: Refresh the image bases before the scheduled rebuild reaches the age gate
+      decision: >-
+        In the context of the monthly scheduled ci-cpp rebuild, facing base
+        digests that pass the 30-day age gate a week before the rebuild date,
+        we decided to refresh the bases and publish before that date, to achieve
+        a scheduled rebuild that passes, accepting one image release.
+      overview:
+        problem: >-
+          The ci-cpp-opencv base digest is from 2026-12-14, so it passes 30 days
+          on 2027-01-13. The scheduled rebuild on 2027-01-20 would then fail
+          DOCKER-BUILD-006. The Dockerfile comment still names 2026-10-25.
+          Dependabot #245 refreshes the ci-cpp base but was never built.
+        goal: >-
+          New bases for all three variants, built and scanned locally, released,
+          and written back, before 2027-01-13.
+      acceptance_criteria:
+      - Every final-stage base digest is younger than 30 days on 2027-01-20
+      - The local build passes the structure test, Trivy, Grype, dockle and dive for all three variants
+      - "#245 is closed as superseded"
+      guardrail_refs:
+      - DOCKER-BUILD-003
+      - DOCKER-BUILD-006
+      tasks:
+      - id: CPPD-BASEAGE-001-T1
+        status: open
+        title: "Refresh the bases, take the #245 changes, and fix the date comment"
+        instructions:
+          files:
+          - docker/ci-cpp/Dockerfile
+          - docker/ci-cpp/Dockerfile.alpine
+          - docker/ci-cpp-opencv/Dockerfile
+          - .github/workflows/cpp-codeql.yml
+        verification:
+        - sh scripts/check-ci-local.sh and the local image checks pass
+      - id: CPPD-BASEAGE-001-T2
+        status: open
+        title: Write the new digests back
+        instructions:
+          files:
+          - .github/workflows/
+        verification:
+        - cosign verify passes on each new tag index

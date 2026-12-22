@@ -24,9 +24,9 @@ jobs:
       packages: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
     with:
-      scripts_ref: a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+      scripts_ref: 08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
       rescans: |
         [
           {"release_image":"ghcr.io/pirlruc/ci-cpp","pkg_types":"library","ignorefile":"docker/ci-cpp/.trivyignore.yaml","results_artifact":"published-ci-cpp-scan","sarif_category":"trivy-image-ci-cpp","blocking":true,"verify_signature":true},
@@ -42,3 +42,17 @@ jobs:
     secrets:
       repo_token: ${{ secrets.SCORECARD_TOKEN }}
       guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
+
+  # Old ci-run handoff versions that no release references (CDO-SWEEP-001). It
+  # only lists them; a deletion needs delete: true and the maintainer's decision.
+  registry:
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [ci-cpp, ci-cpp-opencv]
+    permissions:
+      packages: write
+    uses: pirlruc/containerdevops/.github/workflows/container-registry-sweep.yml@268d4310b59a3fb7ddfac770881d331c748767c3 # 6.25.0
+    with:
+      package: ${{ matrix.package }}
+      scripts_ref: 268d4310b59a3fb7ddfac770881d331c748767c3 # 6.25.0
