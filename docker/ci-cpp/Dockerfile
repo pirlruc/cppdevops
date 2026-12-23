@@ -6,7 +6,7 @@
 # kics-scan disable=b03a748a-542d-44f4-bb86-9199ab4fd2d5
 # Base tag in a comment for DOCKER-BUILD-003: dhi.io/python:3.13-debian13-dev
 
-FROM dhi.io/python:3.13-debian13-dev@sha256:18f6171c15cd8c20ee977114a210b65d699485d62f5b63961a96b8f8f44bd647 AS pybuild
+FROM dhi.io/python:3.13-debian13-dev@sha256:606e3c2095d6417f26950e0a49018cec55506c822215f90db5bfae126e81ae55 AS pybuild
 COPY --from=ghcr.io/astral-sh/uv:0.12.0@sha256:606e70c71c852d03f611b1e56a195d08648507018a7057fab82c4974c4eae105 \
   /uv /usr/local/bin/uv
 COPY requirements.txt /tmp/requirements.txt
@@ -16,7 +16,7 @@ RUN /usr/local/bin/uv venv /opt/venv --python /usr/bin/python3 \
  && rm -f /tmp/requirements.txt
 RUN find /opt/venv -type d -name '__pycache__' -exec rm -rf {} +
 
-FROM dhi.io/python:3.13-debian13-dev@sha256:18f6171c15cd8c20ee977114a210b65d699485d62f5b63961a96b8f8f44bd647
+FROM dhi.io/python:3.13-debian13-dev@sha256:606e3c2095d6417f26950e0a49018cec55506c822215f90db5bfae126e81ae55
 
 LABEL org.opencontainers.image.title="ci-cpp" \
       org.opencontainers.image.description="C++ analysis toolchain: Clang 18, libclang, libc++, CMake, Ninja, vcpkg, cppcheck, clang-tidy, Doxygen, gcovr, lizard, Metrix++, valgrind, abidiff. Debian 13. Non-root 1000:1000, linux/amd64." \
