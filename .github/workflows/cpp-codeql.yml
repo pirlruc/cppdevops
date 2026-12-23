@@ -250,6 +250,7 @@ jobs:
           name: codeql-sarif-${{ steps.names.outputs.library }}${{ steps.names.outputs.suffix }}
           path: codeql.sarif
           if-no-files-found: error
+          retention-days: 1
 
       - name: Gate — SARIF findings
         if: always() && steps.analyze.outcome == 'success'
