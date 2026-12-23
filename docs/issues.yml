@@ -2273,3 +2273,53 @@ milestones:
         verification:
         - check_rescan_parity reports every rescan entry as matching
         - The structure tests pass on both variants
+    - id: CPPD-EOLBASE-001
+      status: done
+      title: Watch the end of life of the image bases
+      decision: In the context of the image bases, facing no warning before it stops getting fixes,
+        we decided to call common-eol-watch each week, to achieve an open issue 90 days before the
+        end of life, accepting one network call per product and week.
+      overview:
+        problem: Nothing says that the image bases nears its end of life.
+        goal: The weekly run opens one issue for a version within 90 days of its end of life, and
+          closes it after the move.
+      acceptance_criteria:
+        - The weekly security workflow reads the Debian, Alpine and Ubuntu releases from the Dockerfiles
+        - A release that endoflife.date does not know fails the job
+      guardrail_refs:
+        - CI-029
+        - CI-035
+      tasks:
+        - id: CPPD-EOLBASE-001-T1
+          status: done
+          title: Call common-eol-watch from the weekly workflow
+          instructions:
+            files:
+              - .github/workflows/cppdevops-security.yml
+          verification:
+            - A dry run prints the end of life of each version
+    - id: CPPD-RETAIN-001
+      status: done
+      title: Keep workflow artifacts for one day
+      decision: In the context of artifacts that hand a report to a later job or a reader, facing
+        an ABI report kept for 14 days and a SARIF artifact without a retention, we decided to keep
+        both for 1 day as the organization rule says, to achieve no artifact older than its use,
+        accepting that a report is downloaded on the day of the run.
+      overview:
+        problem: cpp-quality kept the ABI report for 14 days, and cpp-codeql used the repository
+          default of 90 days for its SARIF file (CI-041).
+        goal: Every upload sets retention-days 1.
+      acceptance_criteria:
+        - No workflow keeps an artifact for more than 1 day without a cited deviation
+      guardrail_refs:
+        - CI-041
+      tasks:
+        - id: CPPD-RETAIN-001-T1
+          status: done
+          title: Set retention-days to 1
+          instructions:
+            files:
+              - .github/workflows/cpp-quality.yml
+              - .github/workflows/cpp-codeql.yml
+          verification:
+            - The retention check of ops-repo-ci passes

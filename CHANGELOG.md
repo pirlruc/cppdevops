@@ -5,6 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.19.0] - 2026-12-23
+
+Workflow release: no image is republished.
+
+### Added
+
+- The weekly security run opens an issue when the Debian, Alpine or Ubuntu release of an image base is within 90 days of its end of life (CPPD-EOLBASE-001).
+
+### Changed
+
+- The ABI report of `cpp-quality.yml` is kept for 1 day instead of 14, and the SARIF artifact of `cpp-codeql.yml` for 1 day instead of the repository default (CI-041, CPPD-RETAIN-001).
+- Pins commondevops v6.33.0 and containerdevops 6.27.0. `check_vendored_copies` compares the vendored suppression checker with its source on each pull request.
+
 ## [6.18.1] - 2026-12-22
 
 Workflow release: no image is republished.

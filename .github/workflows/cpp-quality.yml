@@ -463,7 +463,7 @@ jobs:
           name: ${{ steps.abi_base.outputs.artifact }}
           path: ${{ runner.temp }}/abi/report.txt
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1
 
       - name: Gate — quality
         if: always()
