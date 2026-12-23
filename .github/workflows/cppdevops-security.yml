@@ -24,9 +24,9 @@ jobs:
       packages: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
       rescans: |
         [
           {"release_image":"ghcr.io/pirlruc/ci-cpp","pkg_types":"library","ignorefile":"docker/ci-cpp/.trivyignore.yaml","results_artifact":"published-ci-cpp-scan","sarif_category":"trivy-image-ci-cpp","blocking":true,"verify_signature":true},
@@ -52,7 +52,32 @@ jobs:
         package: [ci-cpp, ci-cpp-opencv]
     permissions:
       packages: write
-    uses: pirlruc/containerdevops/.github/workflows/container-registry-sweep.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
+    uses: pirlruc/containerdevops/.github/workflows/container-registry-sweep.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
     with:
       package: ${{ matrix.package }}
-      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
+      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
+
+  # One issue for each image base within 90 days of its end of life (CPPD-EOLBASE-001).
+  eol:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - product: debian
+            file: docker/ci-cpp/Dockerfile
+            pattern: '-debian(\d+)-dev'
+          - product: alpine-linux
+            file: docker/ci-cpp/Dockerfile.alpine
+            pattern: '-alpine(3\.\d+)'
+          - product: ubuntu
+            file: docker/ci-cpp-opencv/Dockerfile
+            pattern: 'library/ubuntu:([\d.]+)'
+    permissions:
+      contents: read
+      issues: write
+    uses: pirlruc/commondevops/.github/workflows/common-eol-watch.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      product: ${{ matrix.product }}
+      versions_file: ${{ matrix.file }}
+      versions_pattern: ${{ matrix.pattern }}
+      concurrency_suffix: ${{ matrix.product }}

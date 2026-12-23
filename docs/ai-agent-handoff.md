@@ -6,7 +6,7 @@
 |-------|-------|
 | **Folder** | cppdevops |
 | **Remote** | <https://github.com/pirlruc/cppdevops> |
-| **Branch** | `main`. Published tip is **v6.18.1** after this release. Guardrails 1.23.0, scaffold 1.23.0, commondevops v6.31.0 (`080d079`). Every containerdevops pin is 6.26.0 (`3c61eb4`). `ci-cpp-image.yml` calls `container-image-pipeline` once per image name. v6.11.1 wrote back the 6.11.0 digests and turned on `verify_signature` on every rescan (CPPD-WAVE6-001-T3 closes after one green dispatch of `cppdevops-security.yml`). Hub updates `ci-cpp` and `ci-cpp-opencv` only. |
+| **Branch** | `main`. Published tip is **v6.19.0** after this release. Guardrails 1.23.0, scaffold 1.23.0. The other pins are in the table below. `ci-cpp-image.yml` calls `container-image-pipeline` once per image name. v6.11.1 wrote back the 6.11.0 digests and turned on `verify_signature` on every rescan (CPPD-WAVE6-001-T3 closes after one green dispatch of `cppdevops-security.yml`). Hub updates `ci-cpp` and `ci-cpp-opencv` only. |
 | **Role** | Reusable GitHub Actions workflows + C++ library bootstrap templates/scripts + `ci-cpp` image |
 | **Type** | CI infrastructure (not a C++ library) |
 
@@ -37,14 +37,14 @@ Never `@main`. Checklist: [`docs/consumer-checklist.md`](consumer-checklist.md).
 
 Contract reference: [`docs/workflows.md`](workflows.md).
 
-## Pins (2026-12-22)
+## Pins (2026-12-23)
 
 | Submodule / artifact | Pin |
 |----------------------|-----|
 | `docs/guardrails` | tag **1.23.0** → `dbf920f7bdf22f763221895a05be995aa1bb6bc5` |
 | `.github/scaffold` | tag **1.23.0** → `6147210a9d803e4d94833f325843cd50dc27fa9b` |
-| commondevops `uses:` and `scripts_ref` | **v6.31.0** `080d079a8e18be2ee4fb617e5204cc9a5368a6e1`, one pin everywhere (CI-034). The seven `scripts/*suppression*.py` copies carry a `# Vendored from …@v6.31.0` header; re-vendor them with every pin move |
-| containerdevops `uses:` | **6.26.0** `3c61eb4aecb95e65638d79f125a109e4bfba20b9` (image pipeline, hub description, devcontainer, registry sweep) |
+| commondevops `uses:` and `scripts_ref` | **v6.33.0** `f7932e71ccde0323e83423dc58a2633d8d1a6341`, one pin everywhere (CI-034). The seven `scripts/*suppression*.py` copies carry a `# Vendored from …@v6.33.0` header; re-vendor them with every pin move (`check_vendored_copies` compares them) |
+| containerdevops `uses:` | **6.27.0** `ddad4e921bbc52089d9b18ca6f1886cf6a3065ef` (image pipeline, hub description, devcontainer, registry sweep) |
 | Published images | The digests are in the "Image digests" sections of the newest GitHub Release. The scheduled rescans read them from there. Reusable defaults pin the 6.18.0 `linux/amd64` manifest (`d4648826…`), written back in v6.18.1. `cpp-security` and `cpp-infra` pin the ci-lint and ci-supply-chain digests that commondevops v6.29.0 to v6.31.0 use |
 
 ## Delivery status
@@ -199,6 +199,7 @@ gitconfig under `RUNNER_TEMP`.
 - 2026-12-22: **v6.18.1** writes the 6.18.0 digests back: Actions defaults `ghcr.io/pirlruc/ci-cpp@sha256:d4648826…` and the Hub and Packages tables for ci-cpp and ci-cpp-opencv. No image publish.
 - 2026-12-22: **v6.18.0** republishes ci-cpp (Debian `de979838…`/amd64 `d4648826…`, Alpine `2a18e739…`/amd64 `80103e11…`) and ci-cpp-opencv (`5d6fe1d3…`/amd64 `9b8cbe3a…`) with the ci user looked up by id. cosign verified in each publish job.
 - 2026-12-22: `feature-ci-user-by-id`: the Dockerfiles look up uid and gid 1000 in the account files instead of `id -u` (BusyBox reads the number as a name), and the structure tests count one entry each (CPPD-RESCANPARITY-001). Republishes all three images at the next tag; the bases did not change, so CPPD-BASEAGE-001 still refreshes them in its January window.
+- 2026-12-23: **v6.19.0**: 1-day artifacts, end-of-life watch for the image bases, `check_vendored_copies`, commondevops v6.33.0 and containerdevops 6.27.0. No image publish.
 - 2026-12-22: **v6.17.0**: header-only libraries get clang-tidy (`scripts/header-tidy.sh`, CPPD-HDRTIDY-001), a failed configure fails clang-tidy, a cancelled step fails the aggregate, rescan parity, commondevops v6.31.0 and containerdevops 6.26.0. No image publish.
 - 2026-12-22: `feature-wave19-gates`: pins commondevops v6.31.0 and containerdevops 6.26.0, turns on `check_rescan_parity` (CPPD-RESCANPARITY-001), counts a cancelled step as a finding in `gate-aggregate.sh` (CI-035, stricter; `scripts/check-gate-aggregate.sh` holds the cases), re-vendors the suppression checker from v6.31.0, and drops the unused `scripts/lint-doc-links.py` (`pinned_link_lint` runs the pinned linter).
 - 2026-12-22: **v6.16.0**: module folders in every static check (CPPD-MODLINT-001, stricter), the harness case file (CPPD-REQUIRED-001), CPP-LINT-002 citation. No image publish.
@@ -306,7 +307,7 @@ gitconfig under `RUNNER_TEMP`.
 
 - 2026-11-03: v6.4.0 published the folded images. v6.4.1 records the linux/amd64 manifests and does not republish. Debian `sha256:3f477649…`, Alpine `sha256:817f7935…`, OpenCV `sha256:5c603b88…`.
 
-*Last updated: 2026-12-22 — wave 19: commondevops v6.31.0, containerdevops 6.26.0, rescan parity, cancelled steps fail the aggregate.*
+*Last updated: 2026-12-23 — wave 21: v6.19.0; next: CPPD-BASEAGE-001 between 2027-01-06 and 2027-01-15.*
 
 *Last updated: 2026-12-22 — v6.16.0: module folders in every static check, harness case file.*
 
