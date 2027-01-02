@@ -63,7 +63,7 @@ jobs:
   devcontainer:
     permissions:
       contents: read
-    uses: pirlruc/containerdevops/.github/workflows/container-devcontainer.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
+    uses: pirlruc/containerdevops/.github/workflows/container-devcontainer.yml@46242787982d0d0ada255945672c7884c1480dfc # 6.28.0
     with:
       runs_on: ${{ inputs.runs_on }}
       dockerfile: ${{ inputs.dockerfile }}
@@ -71,7 +71,7 @@ jobs:
       working_directory: ${{ inputs.working_directory }}
       structure_test_config: ${{ inputs.structure_test_config }}
       blocking: ${{ inputs.blocking }}
-      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
+      scripts_ref: 46242787982d0d0ada255945672c7884c1480dfc # 6.28.0
       runner_image: ${{ inputs.runner_image }}
       concurrency_suffix: ${{ inputs.concurrency_suffix }}
     secrets:

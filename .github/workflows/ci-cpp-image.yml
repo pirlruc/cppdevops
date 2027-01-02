@@ -8,6 +8,8 @@
 # when its folder changed since the last tag that published it. The pipeline
 # reads the repository visibility from the API, so a schedule run signs too.
 # ci-cpp-ubuntu and ci-cpp-vcpkg stopped at 6.3.0. Devcontainers stay Ubuntu.
+# The images go to GHCR only when the variable DOCKERHUB_PUBLISH is false or a
+# Docker Hub secret is not set.
 name: CI C++ Image
 
 on:
@@ -40,7 +42,36 @@ concurrency:
 permissions: {}
 
 jobs:
+  # A job condition cannot read a secret, so a step decides for the job below.
+  # Docker Hub stays on while its secrets exist; DOCKERHUB_PUBLISH=false turns
+  # it off (REL-PUB-002).
+  settings:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      dockerhub: ${{ steps.hub.outputs.dockerhub }}
+    steps:
+      - name: Decide whether Docker Hub is used
+        id: hub
+        env:
+          TURNED_OFF: ${{ vars.DOCKERHUB_PUBLISH == 'false' }}
+          HAS_USERNAME: ${{ secrets.DOCKERHUB_USERNAME != '' }}
+          HAS_TOKEN: ${{ secrets.DOCKERHUB_TOKEN != '' }}
+        run: |
+          set -euo pipefail
+          dockerhub=false
+          if [[ "${TURNED_OFF}" == "true" ]]; then
+            echo "::notice::Docker Hub was skipped: DOCKERHUB_PUBLISH is false."
+          elif [[ "${HAS_USERNAME}" != "true" || "${HAS_TOKEN}" != "true" ]]; then
+            echo "::notice::Docker Hub was skipped: DOCKERHUB_USERNAME or DOCKERHUB_TOKEN is not set."
+          else
+            dockerhub=true
+          fi
+          echo "dockerhub=${dockerhub}" >> "${GITHUB_OUTPUT}"
+
   ci-cpp:
+    needs: settings
     if: >-
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
@@ -52,7 +83,7 @@ jobs:
       security-events: write
       id-token: write
       attestations: write
-    uses: pirlruc/containerdevops/.github/workflows/container-image-pipeline.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
+    uses: pirlruc/containerdevops/.github/workflows/container-image-pipeline.yml@46242787982d0d0ada255945672c7884c1480dfc # 6.28.0
     with:
       image_name: ci-cpp
       release_paths: docker/ci-cpp/
@@ -69,7 +100,7 @@ jobs:
       description_alpine: >-
         C++ analysis toolchain plus vcpkg, Alpine 3.24, Clang 20. Non-root
         1000:1000, linux/amd64.
-      dockerhub_image: pirlruc/ci-cpp
+      dockerhub_image: ${{ needs.settings.outputs.dockerhub == 'true' && 'pirlruc/ci-cpp' || '' }}
       dockerhub_readme: docs/docker-hub-ci-cpp.md
       dockerhub_short_description: "C++ CI toolchain: Clang/libc++, CMake, Ninja, quality and coverage tools"
       documentation_url: https://hub.docker.com/r/pirlruc/ci-cpp
@@ -80,7 +111,7 @@ jobs:
       # cppdevops-ci.yml runs the shared infra lint.
       run_infra_lint: false
       tag_latest: ${{ github.event_name != 'release' || github.event.release.prerelease == false }}
-      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
+      scripts_ref: 46242787982d0d0ada255945672c7884c1480dfc # 6.28.0
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
       publish: ${{ github.event_name == 'release' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
     secrets:
@@ -88,6 +119,7 @@ jobs:
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
   ci-cpp-opencv:
+    needs: settings
     if: >-
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
@@ -99,7 +131,7 @@ jobs:
       security-events: write
       id-token: write
       attestations: write
-    uses: pirlruc/containerdevops/.github/workflows/container-image-pipeline.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
+    uses: pirlruc/containerdevops/.github/workflows/container-image-pipeline.yml@46242787982d0d0ada255945672c7884c1480dfc # 6.28.0
     with:
       image_name: ci-cpp-opencv
       release_paths: docker/ci-cpp-opencv/
@@ -110,7 +142,7 @@ jobs:
       description: >-
         Compile image with OpenCV 4.14.0, Eigen 3.4, a libc++ vcpkg, and
         analysis tools. Ubuntu 24.04. Non-root 1000:1000, linux/amd64.
-      dockerhub_image: pirlruc/ci-cpp-opencv
+      dockerhub_image: ${{ needs.settings.outputs.dockerhub == 'true' && 'pirlruc/ci-cpp-opencv' || '' }}
       dockerhub_readme: docs/docker-hub-ci-cpp-opencv.md
       dockerhub_short_description: C++ compile image with OpenCV 4.14 and Eigen 3.4
       documentation_url: https://hub.docker.com/r/pirlruc/ci-cpp-opencv
@@ -121,7 +153,7 @@ jobs:
       debian_tag_suffix: ""
       run_infra_lint: false
       tag_latest: ${{ github.event_name != 'release' || github.event.release.prerelease == false }}
-      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
+      scripts_ref: 46242787982d0d0ada255945672c7884c1480dfc # 6.28.0
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
       publish: ${{ github.event_name == 'release' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
     secrets:

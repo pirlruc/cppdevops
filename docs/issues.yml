@@ -2567,6 +2567,20 @@ milestones:
         guardrail_refs:
         - CI-034
         - CI-071
+      - id: CPPD-PIN-004-T2
+        status: done
+        title: "Move the containerdevops pin to 6.28.0 and guard Docker Hub"
+        instructions:
+          files:
+          - .github/workflows/ci-cpp-image.yml
+          - .github/workflows/hub-description.yml
+          - .github/workflows/cpp-devcontainer.yml
+          - .github/workflows/cppdevops-security.yml
+        verification:
+        - python3 scripts/check-script-cases.py DockerHubGuard
+        guardrail_refs:
+        - CI-034
+        - REL-PUB-002
     - id: CPPD-APTPIN-001
       status: open
       title: Find an apt pin that no longer installs before a build needs it

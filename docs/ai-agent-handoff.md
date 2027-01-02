@@ -44,7 +44,7 @@ Contract reference: [`docs/workflows.md`](workflows.md).
 | `docs/guardrails` | tag **1.25.3** → `766ecdc1ba800c2e387363c84f0e68f74ece227e` (`.github/submodule-pins.txt`) |
 | `.github/scaffold` | tag **1.25.4** → `dc4d338a0062671ee3e21fb945ca6c7edddd2408` |
 | commondevops `uses:` and `scripts_ref` | **v6.36.1** `2773fc57e3d6676584008f00a633f1a1950cedda`, one pin everywhere (CI-034). The seven `scripts/*suppression*.py` copies carry a `# Vendored from …@v6.36.1` header; re-vendor them with every pin move (`check_vendored_copies` compares them) |
-| containerdevops `uses:` | **6.27.0** `ddad4e921bbc52089d9b18ca6f1886cf6a3065ef` (image pipeline, hub description, devcontainer, registry sweep) |
+| containerdevops `uses:` | **6.28.0** `46242787982d0d0ada255945672c7884c1480dfc` (image pipeline, hub description, devcontainer, registry sweep). The image and Hub Overview callers leave Docker Hub out without its secrets or with `vars.DOCKERHUB_PUBLISH == 'false'` (`scripts/check-script-cases.py` `DockerHubGuard`) |
 | Published images | The digests are in the "Image digests" sections of the newest GitHub Release. The scheduled rescans read them from there. Reusable defaults pin the 6.18.0 `linux/amd64` manifest (`d4648826…`), written back in v6.18.1. `cpp-security` and `cpp-infra` pin the ci-lint and ci-supply-chain digests of ci-lint and ci-supply-chain 6.36.0, the defaults of commondevops v6.36.1 |
 
 ## Delivery status
@@ -64,7 +64,7 @@ Contract reference: [`docs/workflows.md`](workflows.md).
 | CPPD-WAVE6-001 | Done (v6.11.1: signed rescans) |
 | CPPD-TOOLS-001 | Done. T1-T7 (v6.12.0, v6.13.0: TSan, include-cleaner, property tests, abidiff image and `abi_check`), T8 on `feature-wave22` (benchmark medians against a record in `cpp-tests.yml`, `scripts/bench-compare.py`), T9 (`scripts/lint-units.sh`) |
 | CPPD-IMGGUARD-001 | Done: `image-guard` (commondevops `common-image-guard`) holds a Dependabot change to `docker/` in `required` |
-| CPPD-PIN-004 | Done on `feature-wave22`: commondevops v6.36.1, `upload-scans` in CI and security |
+| CPPD-PIN-004 | Done on `feature-wave22`: commondevops v6.36.1, `upload-scans` in CI and security; containerdevops 6.28.0 with the Docker Hub guard (T2) |
 | Deviations remaining | None. `docs/guardrail-deviations.yml` is empty. |
 
 ## Mobile toolchain pins (`CPP-BUILD-012`)
@@ -124,7 +124,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
 - clang-format, cpplint, clang-tidy, cppcheck and lizard read `scripts/lint-units.sh` (`include/`, `src/`, and both under each `modules/*/`; `find` does not follow the links of a modular `include/`). An empty list fails (CI-035). heimdallcv is the first caller with module folders: on its first run with v6.16.0 it gets 19 unformatted files, 28 cpplint errors, 64 cppcheck findings and 4 lizard warnings, plus clang-tidy (not measured locally). Its issue is LINTMOD-001. clang-tidy reports on a `.tpp` only through the header that includes it, and only when `HeaderFilterRegex` matches the `.tpp` path. `lint-units.sh check-templates` reads the regex with `clang-tidy --dump-config` and fails CPP-LINT-002 otherwise. Callers whose regex ends in `\.hpp$` fail from v6.15.0 (stricter).
 - A header-only library has no compile command, so `scripts/header-tidy.sh` (the clang-tidy step when `lint-units.sh list` has no `*.cpp`) writes `build/_hdrtidy/tu/<n>.cpp` per header, configures `build/_hdrtidy` with the compiler, flags, standard, toolchain and prefix path of `build/CMakeCache.txt`, and runs clang-tidy there. It links the INTERFACE targets whose include folder is under the library root; `HDRTIDY_TARGETS` (space separated) overrides that. A header that is not self-contained fails the unit. A library whose vcpkg registry is private cannot configure offline: mjolnir and nornir only configure locally with `USE_VCPKG=false`, which takes the bundled `third_party/` snapshots.
 - `cppdevops-security.yml` `registry` runs the containerdevops sweep on ci-cpp and ci-cpp-opencv in list mode. It needs `packages: write` even to list. Never pass `delete: true` without approval.
-- `cpp-devcontainer` pins containerdevops 6.27.0 (`ddad4e9`), which downloads the public script archive for a Dependabot pull request.
+- `cpp-devcontainer` pins containerdevops 6.28.0 (`4624278`), which downloads the public script archive for a Dependabot pull request.
 
 - **Wave 3 GitHub status drift:** MOBILE-MECH-001, AIREV-MECH-001, and
   DEP-MECH-001 are `done` in `docs/issues.yml`. GitHub issues

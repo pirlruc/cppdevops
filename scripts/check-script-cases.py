@@ -516,6 +516,59 @@ class AbiSteps(TempCase):
         self.assertTrue((self.tmp / "runner/abi/old-src/third_party/dep/dep.txt").is_file())
 
 
+class DockerHubGuard(TempCase):
+    """REL-PUB-002: Docker Hub stays on while its secrets exist.
+
+    It is left out without them, or when the variable DOCKERHUB_PUBLISH is
+    false, with the meaning that containerdevops 6.28.0 gives it.
+    """
+
+    CALLERS = (("ci-cpp-image.yml", "DOCKERHUB_TOKEN"),
+               ("hub-description.yml", "DOCKERHUB_DESCRIPTION_TOKEN"))
+    IMAGES = ("ci-cpp", "ci-cpp-opencv")
+    ON = "needs.settings.outputs.dockerhub == 'true'"
+    # TURNED_OFF, HAS_USERNAME, HAS_TOKEN, and whether Docker Hub is used.
+    CASES = (("false", "true", "true", "true"), ("true", "true", "true", "false"),
+             ("false", "false", "true", "false"), ("false", "true", "false", "false"))
+
+    def test_the_decision(self) -> None:
+        """The step of the settings job, run as the workflow has it."""
+        for workflow, token in self.CALLERS:
+            decide = step(WORKFLOWS / workflow, "Decide whether Docker Hub is used")
+            for line in ("TURNED_OFF: ${{ vars.DOCKERHUB_PUBLISH == 'false' }}",
+                         "HAS_USERNAME: ${{ secrets.DOCKERHUB_USERNAME != '' }}",
+                         "HAS_TOKEN: ${{ secrets." + token + " != '' }}"):
+                self.assertIn(line, decide)
+            for turned_off, username, has_token, expected in self.CASES:
+                with self.subTest(workflow=workflow, case=(turned_off, username, has_token)):
+                    output = self.tmp / "output"
+                    output.write_text("", encoding="utf-8")
+                    env = {"GITHUB_OUTPUT": str(output), "TURNED_OFF": turned_off,
+                           "HAS_USERNAME": username, "HAS_TOKEN": has_token}
+                    result = run(["bash", "-c", run_block(decide)], self.tmp, env)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(output.read_text(encoding="utf-8"), f"dockerhub={expected}\n")
+                    skipped = "::notice::Docker Hub was skipped" in result.stdout
+                    self.assertEqual(skipped, expected == "false")
+
+    def test_the_publish_leaves_docker_hub_out(self) -> None:
+        """An empty image name publishes to GHCR only; the run still happens."""
+        found = jobs(WORKFLOWS / "ci-cpp-image.yml")
+        for image in self.IMAGES:
+            with self.subTest(image=image):
+                self.assertIn("    needs: settings\n", found[image])
+                value = f"${{{{ {self.ON} && 'pirlruc/{image}' || '' }}}}"
+                self.assertIn(f"      dockerhub_image: {value}\n", found[image])
+
+    def test_the_overview_push_is_skipped(self) -> None:
+        """Without Docker Hub there is no Overview to push."""
+        found = jobs(WORKFLOWS / "hub-description.yml")
+        for image in self.IMAGES:
+            with self.subTest(image=image):
+                self.assertIn("    needs: settings\n", found[image])
+                self.assertIn(f"    if: {self.ON}\n", found[image])
+
+
 class WorkflowRules(unittest.TestCase):
     """Rules that hold for every workflow."""
 
