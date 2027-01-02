@@ -62,7 +62,7 @@ Contract reference: [`docs/workflows.md`](workflows.md).
 | CPPD-WF-003 | Done — digest docs, fail-closed memcheck (CI-035), security digest pin (`2.1.0`) |
 | CPPD-PIN-001 | Done (this wave) |
 | CPPD-WAVE6-001 | Done (v6.11.1: signed rescans) |
-| CPPD-TOOLS-001 | T1-T7 done (v6.12.0, v6.13.0: TSan, include-cleaner, property tests, abidiff image and `abi_check`). T8 (Benchmark) waits for the profile key in guardrails. T9 done (`scripts/lint-units.sh`) |
+| CPPD-TOOLS-001 | Done. T1-T7 (v6.12.0, v6.13.0: TSan, include-cleaner, property tests, abidiff image and `abi_check`), T8 on `feature-wave22` (benchmark medians against a record in `cpp-tests.yml`, `scripts/bench-compare.py`), T9 (`scripts/lint-units.sh`) |
 | CPPD-IMGGUARD-001 | Done: `image-guard` (commondevops `common-image-guard`) holds a Dependabot change to `docker/` in `required` |
 | Deviations remaining | None. `docs/guardrail-deviations.yml` is empty. |
 
@@ -99,7 +99,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
 - A new job whose `container:` comes from an input needs its own zizmor exception comment for unpinned images, which the suppression diff rejects without a deviation. The TSan steps run inside the existing `asan` job for that reason.
 - **Wednesday schedule:** The 2026-10-28 schedule run ended `startup_failure`. No Wednesday was queued after that. The workflow was disabled and enabled again at 08:23 UTC on 2026-11-24. The cron stays `17 6 * * 3`.
 - Host PATH has no `vcpkg`. `ci-cpp:debian-local` has `/opt/vcpkg/vcpkg`, and that tree has no `.git`, so `vcpkg x-ci-verify-versions` cannot read port git trees. Pointing `--vcpkg-root` at NjordLabs/cpp-registry fails because that checkout has no `scripts/vcpkg-tools.json`. Do not install vcpkg on the host.
-- Doc coverage lists headers with `os.walk(followlinks=True)` and must keep the path Clang opened. `Path.resolve()` follows an `include/` directory symlink into `modules/` and then every declaration looks private. `header_relative()` tries the opened path before the resolved path.
+- Doc coverage lists headers with `os.walk(followlinks=True)` and must keep the path Clang opened. `Path.resolve()` follows an `include/` directory symlink into `modules/` and then every declaration looks private. `header_relative()` tries the opened path before the resolved path. It reads `include/` and each `modules/*/include/` (`scripts/doc_coverage_headers.py`, CPPD-BUG-02) and includes each header by its absolute path, once even when `include/` links to it. libclang's `raw_comment` already returns the comment of any redeclaration in the translation unit, so a forward declaration alone never hid a documented definition; only headers outside `include/` did.
 - `cpp-fuzz` configures with `-G Ninja`. ci-cpp has ninja and no make, so a bare `cmake -B build` stops before it compiles the fuzz target.
 - A called workflow's `github.workflow` is the caller name. Every `cpp-*.yml` group starts with the reusable's own name, then the caller workflow, the ref, the library and `concurrency_suffix` (CI-058). Without the prefix, two reusables in one caller run would share a group and cancel each other. A caller that calls one reusable twice for the same library passes a distinct suffix.
 - `scripts/check-ci-local.sh` runs the commondevops jobs of `cppdevops-ci.yml` through `scripts/run-ops-local.sh`, which comes from the commondevops pin. Host Docker cannot mount `/tmp`. Retry a Docker Hub or registry timeout before changing anything.
@@ -113,7 +113,8 @@ python3 .github/scaffold/scripts/issues-sync.py \
 - Script and workflow rules are cases in `python3 scripts/check-script-cases.py` (`pins` and local CI). Coverage with the real gcovr is the `coverage` pair of `fixtures/`.
 - `common-threshold-drift.yml` runs `check-threshold-drift.sh` with `sh`, so it stays POSIX. A guardrails pin move can add a profile key: re-vendor `scripts/cpp.profile.thresholds.yml` in the same change.
 - zizmor 1.32 rejects a `uses: ./` call and actionlint 1.7.12 does not read `$/`, so self CI calls the commondevops workflow, not this repository's wrapper.
-- On the host's `default` Docker engine the `tsan` fixture pair stops with `CHECK failed: ... personality(... ADDR_NO_RANDOMIZE)`: the seccomp profile refuses the call. The other seven pairs run there (2027-01-02); GitHub runs `tsan`.
+- On the host's `default` Docker engine the `tsan` fixture pair stops with `CHECK failed: ... personality(... ADDR_NO_RANDOMIZE)`: the seccomp profile refuses the call. The other nine pairs run there (2027-01-02); GitHub runs `tsan`.
+- The `benchmark` fixture pair takes its record from a run of `pass` in the same container, then compares a second run (pass) or the four-pass blur (fail). Its pass case is the only fixture with timing noise: on this host it measured -2.8% against a 10% tolerance. A caller's record is valid only for the `runs_on` that produced it (`num_cpus` must match); take it from the `benchmark-record-*` artifact, which is kept one day. See `docs/workflows.md` (Benchmarks).
 - A guard that needs this repository's name reads `workflow_repository` from `toJSON(job)`, never a literal owner.
 - The non-root container part of CPPD-SEC-01 is not done: the analysis jobs still run `--user root`.
 - `cpp-codeql` `vcpkg_max_concurrency` is empty by default. heimdallcv sets `1` because a traced Ceres build on `ubuntu-24.04` exited 137.
@@ -166,15 +167,16 @@ python3 .github/scaffold/scripts/issues-sync.py \
 
 ## Suggested next work
 
-1. CPPD-BASEAGE-001: between 2027-01-06 and 2027-01-15, pin bases created on or after 2026-12-21 (take #245's changes), build and scan locally, publish and write the digests back, so the 2027-01-20 scheduled rebuild passes the DOCKER-BUILD-006 age gate. On 2026-12-22 no newer base existed: DHI python 2026-12-12, ubuntu 24.04 2026-12-14. #245 now fails `image-guard` by design. T8 (Benchmark) starts when the guardrails profile has the delta key.
-2. CPPD-HDRTIDY-001 is done in `feature-header-tidy`. The first header-only callers on the next tag (bor, mjolnir, nornir, runa) get new clang-tidy findings: file an issue per caller if the findings are not fixed first.
-3. The first caller that turns on `abi_check` is the first real run of the baseline worktree, the two builds and the report upload. Self-CI has no tagged library. Watch that run.
-4. Callers move to v6.16.0 (CPPDEVOPS-001 is filed in each of the nine libraries) to get `run_tsan`, `include_cleaner`, `property_test_label` and `abi_check`. A caller whose `HeaderFilterRegex` matches only `.hpp` adds `tpp` first: mimir-cpp and edda-cpp fail without it. Each is off by default. `scripts_ref` must be a full SHA or a `vX.Y.Z` tag.
-5. The Ubuntu pin is only in `docker/ci-cpp-opencv/Dockerfile` (CPP-BUILD-004). Do not leave 24.04. Do not retag v6.3.0 through v6.3.2.
-6. Library callers pass `run_ios: false`. iOS is a recorded `CPP-BUILD-010` deviation.
-7. The weekly token audit passes the three read tokens. `SCORECARD_TOKEN` is not set. Expiries were confirmed on 2026-10-23.
-8. Hub Overviews for `ci-cpp` and `ci-cpp-opencv` update on a push to `main` when `docs/docker-hub*.md` changes, and on `workflow_dispatch`. That calls [container-hub-description](https://github.com/pirlruc/containerdevops/blob/6.3.0/.github/workflows/container-hub-description.yml) and does not republish images.
-9. Scorecard TokenPermissions alerts 298, 300 and 308 are dismissed under CI-042 (only `security-events: write`, in the SARIF upload job). Re-check that premise at each review date; the current one is in the newest ops wave status. Alerts on jobs that also hold `packages: write`, `actions: write`, or `id-token: write` stay open.
+1. CPPD-BASEAGE-001: between 2027-01-06 and 2027-01-15, pin bases created on or after 2026-12-21 (take #245's changes), build and scan locally, publish and write the digests back, so the 2027-01-20 scheduled rebuild passes the DOCKER-BUILD-006 age gate. On 2026-12-22 no newer base existed: DHI python 2026-12-12, ubuntu 24.04 2026-12-14. #245 now fails `image-guard` by design.
+2. The first caller with a hot vision algorithm (CPP-PERF-004) that sets `benchmark_record` is the first real run of the benchmark steps on a GitHub runner: it fails once by design, and its artifact becomes the committed record. Watch the spread of the next runs against the 10% tolerance.
+3. CPPD-HDRTIDY-001 is done in `feature-header-tidy`. The first header-only callers on the next tag (bor, mjolnir, nornir, runa) get new clang-tidy findings: file an issue per caller if the findings are not fixed first.
+4. The first caller that turns on `abi_check` is the first real run of the baseline worktree, the two builds and the report upload. Self-CI has no tagged library. Watch that run.
+5. Callers move to v6.16.0 (CPPDEVOPS-001 is filed in each of the nine libraries) to get `run_tsan`, `include_cleaner`, `property_test_label` and `abi_check`. A caller whose `HeaderFilterRegex` matches only `.hpp` adds `tpp` first: mimir-cpp and edda-cpp fail without it. Each is off by default. `scripts_ref` must be a full SHA or a `vX.Y.Z` tag.
+6. The Ubuntu pin is only in `docker/ci-cpp-opencv/Dockerfile` (CPP-BUILD-004). Do not leave 24.04. Do not retag v6.3.0 through v6.3.2.
+7. Library callers pass `run_ios: false`. iOS is a recorded `CPP-BUILD-010` deviation.
+8. The weekly token audit passes the three read tokens. `SCORECARD_TOKEN` is not set. Expiries were confirmed on 2026-10-23.
+9. Hub Overviews for `ci-cpp` and `ci-cpp-opencv` update on a push to `main` when `docs/docker-hub*.md` changes, and on `workflow_dispatch`. That calls [container-hub-description](https://github.com/pirlruc/containerdevops/blob/6.3.0/.github/workflows/container-hub-description.yml) and does not republish images.
+10. Scorecard TokenPermissions alerts 298, 300 and 308 are dismissed under CI-042 (only `security-events: write`, in the SARIF upload job). Re-check that premise at each review date; the current one is in the newest ops wave status. Alerts on jobs that also hold `packages: write`, `actions: write`, or `id-token: write` stay open.
 
 ## vcpkg
 
@@ -202,6 +204,7 @@ gitconfig under `RUNNER_TEMP`.
 
 ## Recent history
 
+- 2027-01-02: `feature-wave22`: `fix(scripts): count module headers in the doc coverage gate` (CPPD-AUDIT22-001-T10, CPPD-BUG-02) and `feat(ci): compare benchmark medians with a record in cpp-tests` (CPPD-TOOLS-001-T8). The doc-coverage and benchmark fixture pairs join `check-fixtures.sh`, self-CI and local CI.
 - 2027-01-02: `feature-wave22` (local, not released): audit fixes CPPD-AUDIT22-001 and NjordLabs preparation CPPD-NJORD-001 (T1 licence open). Guardrails 1.25.3, scaffold 1.25.4. Local CI: `ops / workflow-policy` fails since `b012f4e`, because the scaffold sync vendored the suppression checker of commondevops v6.35.0 and the workflows pin v6.33.0; move the commondevops pin to v6.35.0 before the pull request.
 - 2026-12-22: **v6.18.1** writes the 6.18.0 digests back: Actions defaults `ghcr.io/pirlruc/ci-cpp@sha256:d4648826…` and the Hub and Packages tables for ci-cpp and ci-cpp-opencv. No image publish.
 - 2026-12-22: **v6.18.0** republishes ci-cpp (Debian `de979838…`/amd64 `d4648826…`, Alpine `2a18e739…`/amd64 `80103e11…`) and ci-cpp-opencv (`5d6fe1d3…`/amd64 `9b8cbe3a…`) with the ci user looked up by id. cosign verified in each publish job.
@@ -314,7 +317,7 @@ gitconfig under `RUNNER_TEMP`.
 
 - 2026-11-03: v6.4.0 published the folded images. v6.4.1 records the linux/amd64 manifests and does not republish. Debian `sha256:3f477649…`, Alpine `sha256:817f7935…`, OpenCV `sha256:5c603b88…`.
 
-*Last updated: 2027-01-02 — wave 22 audit fixes on `feature-wave22`; issues not synced; next: CPPD-BASEAGE-001 between 2027-01-06 and 2027-01-15.*
+*Last updated: 2027-01-02 — wave 22 audit fixes, doc coverage of module headers and the benchmark gate on `feature-wave22`; issues not synced; next: CPPD-BASEAGE-001 between 2027-01-06 and 2027-01-15.*
 
 *Last updated: 2026-12-23 — wave 21: v6.19.0; next: CPPD-BASEAGE-001 between 2027-01-06 and 2027-01-15.*
 
