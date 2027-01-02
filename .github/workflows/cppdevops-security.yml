@@ -24,9 +24,9 @@ jobs:
       packages: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
-      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+      scripts_ref: 2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
       rescans: |
         [
           {"release_image":"ghcr.io/pirlruc/ci-cpp","pkg_types":"library","ignorefile":"docker/ci-cpp/.trivyignore.yaml","results_artifact":"published-ci-cpp-scan","sarif_category":"trivy-image-ci-cpp","blocking":true,"verify_signature":true},
@@ -75,7 +75,7 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: pirlruc/commondevops/.github/workflows/common-eol-watch.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    uses: pirlruc/commondevops/.github/workflows/common-eol-watch.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
       product: ${{ matrix.product }}
       versions_file: ${{ matrix.file }}
