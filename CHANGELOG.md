@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- `cpp-tests.yml` runs Google Benchmark executables and compares each median with a committed record, failing past `benchmark_median_tolerance_percent` in either direction (CPP-PERF-004, CPPD-TOOLS-001-T8). It is off until a caller sets `benchmark_record` and `benchmark_executables`, and it uploads the record of each run as an artifact. `scripts/bench-compare.py` reads the tolerance from the caller's profile, or uses the vendored value of the guardrails pin (CI-022). The `benchmark` fixture pair checks a run against a record made in the same container.
+
 ### Changed
 
 - `check-coverage.sh` checks the thresholds for each module and for the library, fails when a folder with `.cpp` files under `src` reports no line, and fails when the image has no gcov driver. It no longer installs `llvm-18`, so a caller that still passes the `ci-cpp-opencv` 6.3.0 image must move to a current image (CPPD-AUDIT22-001-T2).

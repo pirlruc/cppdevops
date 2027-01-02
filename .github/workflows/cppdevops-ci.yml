@@ -54,7 +54,7 @@ jobs:
     with:
       scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
       shell_scripts: scripts/*.sh scripts/mobile-smoke/*.sh
-      ruff_paths: scripts/validate-yaml.py
+      ruff_paths: scripts/validate-yaml.py scripts/bench-compare.py scripts/check-doc-coverage.py scripts/doc_coverage_headers.py
       yaml_files: docs/issues.yml docs/guardrail-deviations.yml .github/dependabot.yml
       yaml_globs: .github/workflows/*.yml
       # The ci-lint image has no git, and gitleaks reads the history.
@@ -149,7 +149,7 @@ jobs:
           IMAGE: ${{ steps.image.outputs.image }}
         run: |
           set -euo pipefail
-          sh scripts/check-fixtures.sh --image "${IMAGE}" tsan include-cleaner lint-units lint-modules header-only rapidcheck abi coverage doc-coverage
+          sh scripts/check-fixtures.sh --image "${IMAGE}" tsan include-cleaner lint-units lint-modules header-only rapidcheck abi coverage doc-coverage benchmark
 
   # Dependabot gets no secrets, so ci-cpp-image.yml skips its pull requests.
   # A Dependabot change to docker/ fails here until a maintainer takes it into a

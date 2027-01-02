@@ -1634,7 +1634,7 @@ milestones:
             - DOCKER-SEC-001
 
     - id: CPPD-TOOLS-001
-      status: open
+      status: done
       title: Add the C++ analysis inputs the pack now names
       decision: >-
         In the context of a C++ caller, facing checks the language pack
@@ -1745,19 +1745,24 @@ milestones:
             - CPP-API-011
             - CI-035
         - id: CPPD-TOOLS-001-T8
-          status: open
-          title: Add the benchmark job once the profile has the delta key
+          status: done
+          title: Compare benchmark medians with a record in cpp-tests
           instructions:
             files:
               - .github/workflows/cpp-tests.yml
               - fixtures/benchmark/
               - scripts/bench-compare.py
+              - scripts/check-fixtures.sh
+              - scripts/check-script-cases.py
+              - docs/workflows.md
           verification:
-            - A benchmark that moves past the profile delta fails
-            - Blocked until the guardrails C++ profile has benchmark_max_delta_pct
+            - The benchmark pair of fixtures/ gives its known results in the ci-cpp image, with the record taken in the same container
+            - A median that moves past benchmark_median_tolerance_percent fails, slower or faster (python3 scripts/check-script-cases.py)
+            - Without a caller profile the tolerance is the vendored value of the guardrails pin, and the log says so (CI-022)
           guardrail_refs:
             - CPP-PERF-004
             - CI-022
+            - CI-035
         - id: CPPD-TOOLS-001-T9
           status: done
           title: Run cppcheck and clang-tidy on the same translation units

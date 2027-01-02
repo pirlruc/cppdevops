@@ -71,6 +71,53 @@ on:
         required: false
         type: string
         default: ""
+      benchmark_record:
+        description: >-
+          Google Benchmark record of the library, relative to library_path
+          (CPP-PERF-004). Empty skips the benchmarks. When set, the job builds
+          the benchmarks in Release in build-bench, runs each of
+          benchmark_executables benchmark_repetitions times, and fails when a
+          median moves from the record by more than
+          benchmark_median_tolerance_percent, faster or slower. Take the
+          record from the benchmark-record artifact of a run on the same
+          runs_on.
+        required: false
+        type: string
+        default: ""
+      benchmark_executables:
+        description: >-
+          The benchmark executables, one per line, relative to build-bench.
+          Required when benchmark_record is set; an empty list fails (CI-035).
+        required: false
+        type: string
+        default: ""
+      benchmark_option:
+        description: >-
+          CMake option that turns the benchmarks on, for example
+          RUNA_BUILD_BENCHMARKS. Passed as ON beside PIRLRUC_WITH_BENCHMARKS.
+        required: false
+        type: string
+        default: ""
+      benchmark_repetitions:
+        description: Runs of each benchmark; the check compares their median (3 or more).
+        required: false
+        type: number
+        default: 10
+      benchmark_metric:
+        description: The time that the check compares, real_time or cpu_time.
+        required: false
+        type: string
+        default: real_time
+      benchmark_tolerance_percent:
+        description: >-
+          Only for a recorded deviation. Empty reads
+          benchmark_median_tolerance_percent from the caller's
+          docs/guardrails/cpp/profile.thresholds.yml, or applies the value
+          at the guardrails pin of this repository when that file is not
+          checked out (CI-022).
+        required: false
+        type: string
+        default: ""
       container_username:
         description: >-
           Registry username for container_token. Empty uses github.actor.
@@ -233,6 +280,86 @@ jobs:
           set -euo pipefail
           bash _cppdevops/scripts/check-coverage.sh "${LIBRARY_PATH}"
 
+      # CPP-PERF-004. A Release build of its own: the tests build has --coverage.
+      # These are steps of this job, not a job: a new job with an input image
+      # would need its own unpinned-images exception.
+      - name: Build the benchmarks
+        id: bench_build
+        if: inputs.benchmark_record != ''
+        continue-on-error: true
+        working-directory: ${{ inputs.library_path }}
+        env:
+          CMAKE_PRESET: ${{ inputs.cmake_preset }}
+          BENCHMARK_OPTION: ${{ inputs.benchmark_option }}
+        run: |
+          set -euo pipefail
+          flags=(-B build-bench -DCMAKE_BUILD_TYPE=Release -DPIRLRUC_WITH_TESTS=OFF
+            -DPIRLRUC_WITH_BENCHMARKS=ON "-DCMAKE_CXX_FLAGS=-stdlib=libc++")
+          if [ -n "${BENCHMARK_OPTION}" ]; then
+            flags+=("-D${BENCHMARK_OPTION}=ON")
+          fi
+          sh "${GITHUB_WORKSPACE}/_cppdevops/scripts/cmake-ci.sh" --preset "${CMAKE_PRESET}" "${flags[@]}" \
+            || sh "${GITHUB_WORKSPACE}/_cppdevops/scripts/cmake-ci.sh" "${flags[@]}" -DCMAKE_CXX_COMPILER=clang++
+          cmake --build build-bench -j
+
+      - name: Compare the benchmarks with the record
+        id: bench
+        if: inputs.benchmark_record != ''
+        continue-on-error: true
+        working-directory: ${{ inputs.library_path }}
+        env:
+          BENCHMARK_RECORD: ${{ inputs.benchmark_record }}
+          BENCHMARK_EXECUTABLES: ${{ inputs.benchmark_executables }}
+          BENCHMARK_REPETITIONS: ${{ inputs.benchmark_repetitions }}
+          BENCHMARK_METRIC: ${{ inputs.benchmark_metric }}
+          BENCHMARK_TOLERANCE: ${{ inputs.benchmark_tolerance_percent }}
+          LIBRARY_PATH: ${{ inputs.library_path }}
+          SUFFIX: ${{ inputs.concurrency_suffix }}
+        run: |
+          set -euo pipefail
+          # One executable per line; the whole list is read (CI-035).
+          args=()
+          while IFS= read -r exe; do
+            exe="${exe#"${exe%%[![:space:]]*}"}"
+            exe="${exe%"${exe##*[![:space:]]}"}"
+            if [ -n "${exe}" ]; then
+              args+=(--run "build-bench/${exe}")
+            fi
+          done <<< "${BENCHMARK_EXECUTABLES}"
+          if [ "${#args[@]}" -eq 0 ]; then
+            echo "::error::CI-035: benchmark_record is set and benchmark_executables is empty, so nothing would be measured." >&2
+            exit 1
+          fi
+          if [ -n "${BENCHMARK_TOLERANCE}" ]; then
+            args+=(--tolerance "${BENCHMARK_TOLERANCE}")
+          fi
+          record="${RUNNER_TEMP}/benchmark/record.json"
+          rc=0
+          python3 "${GITHUB_WORKSPACE}/_cppdevops/scripts/bench-compare.py" \
+            --record "${BENCHMARK_RECORD}" \
+            --profile docs/guardrails/cpp/profile.thresholds.yml \
+            --profile "${GITHUB_WORKSPACE}/docs/guardrails/cpp/profile.thresholds.yml" \
+            --repetitions "${BENCHMARK_REPETITIONS}" \
+            --metric "${BENCHMARK_METRIC}" \
+            --write-record "${record}" \
+            "${args[@]}" || rc=$?
+          # The record of this run is kept also when the check fails: it is
+          # the new record when the change moves a benchmark on purpose.
+          if [ -f "${record}" ]; then
+            name="$(printf '%s' "${LIBRARY_PATH}-${SUFFIX}" | tr -c 'A-Za-z0-9._-' '-')"
+            echo "artifact=benchmark-record-${name}" >> "${GITHUB_OUTPUT}"
+          fi
+          exit "${rc}"
+
+      - name: Upload the benchmark record of this run
+        if: always() && steps.bench.outputs.artifact != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.bench.outputs.artifact }}
+          path: ${{ runner.temp }}/benchmark/record.json
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Gate — tests
         if: always()
         working-directory: ${{ github.workspace }}
@@ -241,12 +368,16 @@ jobs:
           BUILD: ${{ steps.build.outcome }}
           CTEST: ${{ steps.ctest.outcome }}
           COVERAGE: ${{ steps.coverage.outcome }}
+          BENCH_BUILD: ${{ steps.bench_build.outcome }}
+          BENCH: ${{ steps.bench.outcome }}
         run: |
           set -euo pipefail
           bash _cppdevops/scripts/gate-aggregate.sh \
             build="${BUILD}" \
             ctest="${CTEST}" \
-            coverage="${COVERAGE}"
+            coverage="${COVERAGE}" \
+            bench_build="${BENCH_BUILD}" \
+            bench="${BENCH}"
 
       - name: Remove the vcpkg git config that holds the token
         if: always()

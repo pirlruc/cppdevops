@@ -306,6 +306,173 @@ class DocCoverageHeaders(TempCase):
         self.assertEqual(self.headers(), [])
 
 
+def benchmark_document(times: dict[str, float], repetitions: int = 10, cpus: int = 4) -> str:
+    """Return Google Benchmark JSON with a median (and a mean) per benchmark, in ns."""
+    entries = []
+    for name, value in times.items():
+        for aggregate in ("mean", "median"):
+            entries.append({
+                "name": f"{name}_{aggregate}", "run_name": name, "run_type": "aggregate",
+                "repetitions": repetitions, "aggregate_name": aggregate,
+                "aggregate_unit": "time", "real_time": value / 1000.0,
+                "cpu_time": value / 1000.0, "time_unit": "us",
+            })
+    return json.dumps({"context": {"num_cpus": cpus}, "benchmarks": entries})
+
+
+class BenchCompare(TempCase):
+    """CPP-PERF-004 and CI-022: scripts/bench-compare.py and the cpp-tests steps."""
+
+    SCRIPT = SCRIPTS / "bench-compare.py"
+
+    def compare(
+        self, record: dict[str, float], now: dict[str, float], *extra: str, **kw: int
+    ) -> subprocess.CompletedProcess[str]:
+        write(self.tmp / "record.json", benchmark_document(record))
+        write(self.tmp / "now.json", benchmark_document(now, **kw))
+        args = ["python3", str(self.SCRIPT), "--record", "record.json", *extra, "now.json"]
+        return run(args, self.tmp)
+
+    def test_within_the_tolerance_both_ways_passes(self) -> None:
+        result = self.compare({"BM_a": 1000.0, "BM_b": 1000.0}, {"BM_a": 1090.0, "BM_b": 910.0})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("benchmark BM_a: record 1000.0 ns, median 1090.0 ns, +9.0%", result.stdout)
+
+    def test_slower_past_the_tolerance_fails(self) -> None:
+        result = self.compare({"BM_a": 1000.0}, {"BM_a": 1110.0})
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("CPP-PERF-004: BM_a moved +11.0%", result.stderr)
+
+    def test_faster_past_the_tolerance_fails(self) -> None:
+        result = self.compare({"BM_a": 1000.0}, {"BM_a": 890.0})
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("CPP-PERF-004: BM_a moved -11.0%", result.stderr)
+
+    def test_new_and_missing_benchmarks_fail(self) -> None:
+        result = self.compare({"BM_a": 1000.0, "BM_gone": 5.0}, {"BM_a": 1000.0, "BM_new": 5.0})
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("BM_gone is in the record and did not run", result.stderr)
+        self.assertIn("BM_new has no record", result.stderr)
+
+    def test_a_median_of_fewer_than_three_runs_fails(self) -> None:
+        result = self.compare({"BM_a": 1000.0}, {"BM_a": 1000.0}, repetitions=2)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("a median of 2 runs", result.stderr)
+
+    def test_no_median_fails(self) -> None:
+        write(self.tmp / "record.json", benchmark_document({"BM_a": 1000.0}))
+        runs = {"benchmarks": [{"name": "BM_a", "run_type": "iteration"}]}
+        write(self.tmp / "now.json", json.dumps(runs))
+        result = run(["python3", str(self.SCRIPT), "--record", "record.json", "now.json"], self.tmp)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("CI-035", result.stderr)
+
+    def test_record_of_another_runner_class_fails(self) -> None:
+        result = self.compare({"BM_a": 1000.0}, {"BM_a": 1000.0}, cpus=2)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("runner class", result.stderr)
+
+    def test_missing_record_fails_and_keeps_the_record_of_the_run(self) -> None:
+        write(self.tmp / "now.json", benchmark_document({"BM_a": 1000.0}))
+        args = ["--record", "none.json", "--write-record", "out/r.json", "now.json"]
+        result = run(["python3", str(self.SCRIPT), *args], self.tmp)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("no record at none.json", result.stderr)
+        written = json.loads((self.tmp / "out/r.json").read_text(encoding="utf-8"))
+        self.assertEqual([e["name"] for e in written["benchmarks"]], ["BM_a_median"])
+
+    def test_the_caller_profile_sets_the_tolerance(self) -> None:
+        write(self.tmp / "p.yml", "benchmark_median_tolerance_percent: 50  # a deviation\n")
+        profiles = ("--profile", "missing.yml", "--profile", "p.yml")
+        result = self.compare({"BM_a": 1000.0}, {"BM_a": 1400.0}, *profiles)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("tolerance: 50.0% from p.yml", result.stdout)
+
+    def test_the_tolerance_input_wins(self) -> None:
+        write(self.tmp / "p.yml", "benchmark_median_tolerance_percent: 50\n")
+        given = ("--profile", "p.yml", "--tolerance", "5")
+        result = self.compare({"BM_a": 1000.0}, {"BM_a": 1400.0}, *given)
+        self.assertEqual(result.returncode, 1, result.stdout)
+
+    def test_an_empty_profile_key_fails_closed(self) -> None:
+        write(self.tmp / "p.yml", "benchmark_median_tolerance_percent:   # to be set\n")
+        result = self.compare({"BM_a": 1000.0}, {"BM_a": 1000.0}, "--profile", "p.yml")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("empty threshold key", result.stderr)
+
+    def test_the_built_in_default_is_the_guardrails_value(self) -> None:
+        """CI-022: without a caller profile the value at the guardrails pin applies."""
+        profile = ROOT / "docs/guardrails/cpp/profile.thresholds.yml"
+        if not profile.is_file():
+            profile = SCRIPTS / "cpp.profile.thresholds.yml"
+        key = "benchmark_median_tolerance_percent"
+        want = run(["bash", str(SCRIPTS / "read-thresholds.sh"), key, str(profile)], self.tmp)
+        self.assertEqual(want.returncode, 0, want.stderr)
+        result = self.compare({"BM_a": 1000.0}, {"BM_a": 1000.0}, "--profile", "missing.yml")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"tolerance: {float(want.stdout)}% built in", result.stdout)
+        self.assertIn("CI-022", result.stdout)
+
+    def test_a_link_to_the_script_still_fails(self) -> None:
+        """CI-035: a run through a symbolic link is still the gate."""
+        (self.tmp / "link.py").symlink_to(self.SCRIPT)
+        write(self.tmp / "record.json", benchmark_document({"BM_a": 1000.0}))
+        write(self.tmp / "now.json", benchmark_document({"BM_a": 2000.0}))
+        result = run(["python3", "link.py", "--record", "record.json", "now.json"], self.tmp)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("CPP-PERF-004: BM_a moved", result.stderr)
+
+    def step_body(self, executables: str) -> subprocess.CompletedProcess[str]:
+        """Run the compare step of cpp-tests.yml with stub benchmark executables."""
+        lib, workspace = self.tmp / "lib", self.tmp / "ws"
+        (workspace / "_cppdevops").mkdir(parents=True)
+        (workspace / "_cppdevops/scripts").symlink_to(SCRIPTS)
+        for name in ("a", "b"):
+            write(lib / f"build-bench/{name}.json", benchmark_document({f"BM_{name}": 1000.0}))
+            write(
+                lib / f"build-bench/{name}",
+                '#!/bin/sh\nfor arg; do case "${arg}" in --benchmark_out=*) '
+                'cp "$0.json" "${arg#--benchmark_out=}" ;; esac; done\n',
+                0o755,
+            )
+        write(lib / "record.json", benchmark_document({"BM_a": 1000.0, "BM_b": 1000.0}))
+        env = {
+            "GITHUB_WORKSPACE": str(workspace), "RUNNER_TEMP": str(self.tmp / "runner"),
+            "GITHUB_OUTPUT": str(self.tmp / "output"), "BENCHMARK_RECORD": "record.json",
+            "BENCHMARK_EXECUTABLES": executables, "BENCHMARK_REPETITIONS": "10",
+            "BENCHMARK_METRIC": "real_time", "BENCHMARK_TOLERANCE": "",
+            "LIBRARY_PATH": "libs/x", "SUFFIX": "",
+        }
+        (self.tmp / "output").touch()
+        name = "Compare the benchmarks with the record"
+        body = run_block(step(WORKFLOWS / "cpp-tests.yml", name))
+        return run(["bash", "-eo", "pipefail", "-c", body], lib, env)
+
+    def test_step_runs_every_executable_of_a_list(self) -> None:
+        """CI-035: a list input on several lines is read whole."""
+        result = self.step_body("a\n\n  b  \n")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("BM_b: record 1000.0 ns", result.stdout)
+        output = (self.tmp / "output").read_text(encoding="utf-8")
+        self.assertEqual(output, "artifact=benchmark-record-libs-x-\n")
+
+    def test_step_with_one_of_two_recorded_executables_fails(self) -> None:
+        result = self.step_body("a\n")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("BM_b is in the record and did not run", result.stderr)
+        self.assertIn("artifact=", (self.tmp / "output").read_text(encoding="utf-8"))
+
+    def test_step_with_no_executable_fails(self) -> None:
+        result = self.step_body("\n")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("CI-035", result.stderr)
+
+    def test_the_gate_collects_both_benchmark_steps(self) -> None:
+        gate = step(WORKFLOWS / "cpp-tests.yml", "Gate — tests")
+        self.assertIn('bench_build="${BENCH_BUILD}"', gate)
+        self.assertIn('bench="${BENCH}"', gate)
+
+
 class AbiSteps(TempCase):
     """CPPD-BUG-04: the abi_check steps of cpp-quality.yml."""
 

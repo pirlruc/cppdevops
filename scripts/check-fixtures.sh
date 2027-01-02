@@ -3,7 +3,7 @@
 #
 # Usage: sh scripts/check-fixtures.sh --image IMAGE [tool...]
 #   tool: tsan include-cleaner lint-units lint-modules header-only rapidcheck abi coverage
-#         doc-coverage (default: all nine)
+#         doc-coverage benchmark (default: all ten)
 #
 # A pass case must exit 0. A fail case must fail for its one known
 # reason: the check exits non-zero and prints that tool's finding. A
@@ -11,14 +11,14 @@
 # reason, counts as a wrong result. Exit 0 only when every case is right.
 #
 # Each case runs in its own container as uid 1000 with the repository at
-# /work. The image is never pulled. rapidcheck needs vcpkg: the binary
+# /work. The image is never pulled. rapidcheck and benchmark need vcpkg: the binary
 # cache and downloads live in a host directory (CPPDEVOPS_VCPKG_CACHE,
 # default ${HOME}/.cache/cppdevops-vcpkg) so the Docker disk stays small.
 #
 # Build output goes under fixtures/**/build*/, which .gitignore covers.
 set -eu
 
-ALL_TOOLS="tsan include-cleaner lint-units lint-modules header-only rapidcheck abi coverage doc-coverage"
+ALL_TOOLS="tsan include-cleaner lint-units lint-modules header-only rapidcheck abi coverage doc-coverage benchmark"
 CLANG_DOC_FLAGS="-Wdocumentation -Wdocumentation-unknown-command -Werror=documentation -Werror=documentation-unknown-command"
 
 usage() {
@@ -307,6 +307,49 @@ case_doc_coverage() {
 	verdict "undocumented: fx::Gadget "
 }
 
+# The Release build of the cpp-tests.yml "Build the benchmarks" step.
+bench_build() {
+	cd "/work/fixtures/benchmark/$1"
+	rm -rf build-bench
+	mkdir -p /vcpkg-cache/downloads
+	step env USE_VCPKG=true VCPKG_DOWNLOADS=/vcpkg-cache/downloads \
+		sh /work/scripts/cmake-ci.sh --preset ci-linux -B build-bench \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DPIRLRUC_WITH_TESTS=OFF \
+		-DPIRLRUC_WITH_BENCHMARKS=ON \
+		"-DCMAKE_CXX_FLAGS=-stdlib=libc++" \
+		-DFX_BUILD_BENCHMARKS=ON
+	step cmake --build build-bench -j
+}
+
+# CPP-PERF-004: the cpp-tests.yml benchmark steps. The record is a run of
+# pass in the same container, the runner class of the check. pass compares a
+# second run of that build with it; fail blurs four times per iteration.
+case_benchmark() {
+	checks=/work/fixtures/benchmark/build-check
+	mkdir -p "${checks}"
+	LOG="${checks}/$1.log"
+	: >"${LOG}"
+	record="${checks}/record-$1.json"
+	bench_build pass
+	step build-bench/fx_blur_bench --benchmark_repetitions=10 \
+		--benchmark_report_aggregates_only=true \
+		"--benchmark_out=${record}" --benchmark_out_format=json
+	if [ "$1" = fail ]; then
+		bench_build fail
+	fi
+	cd "/work/fixtures/benchmark/$1"
+	measure python3 /work/scripts/bench-compare.py \
+		--record "${record}" \
+		--profile docs/guardrails/cpp/profile.thresholds.yml \
+		--repetitions 10 \
+		--metric real_time \
+		--write-record "${checks}/record-of-run-$1.json" \
+		--run build-bench/fx_blur_bench
+	grep -E '^(tolerance|benchmark)' "${LOG}"
+	verdict "CPP-PERF-004: BM_BoxBlur moved"
+}
+
 in_container() {
 	tool="$1"
 	kase="$2"
@@ -320,6 +363,7 @@ in_container() {
 	abi) case_abi "${kase}" ;;
 	coverage) case_coverage "${kase}" ;;
 	doc-coverage) case_doc_coverage "${kase}" ;;
+	benchmark) case_benchmark "${kase}" ;;
 	*)
 		result "unknown tool ${tool}"
 		exit 2
@@ -346,7 +390,7 @@ while [ $# -gt 0 ]; do
 		shift 2
 		;;
 	-h | --help) usage ;;
-	tsan | include-cleaner | lint-units | lint-modules | header-only | rapidcheck | abi | coverage | doc-coverage)
+	tsan | include-cleaner | lint-units | lint-modules | header-only | rapidcheck | abi | coverage | doc-coverage | benchmark)
 		tools="${tools} $1"
 		shift
 		;;
@@ -394,7 +438,7 @@ for tool in ${tools}; do
 		log="${logs}/${tool}-${kase}.log"
 		set -- docker run --rm --pull never --name "${container}" --network host \
 			--user 1000:1000 -v "${root}:/work" -w /work
-		if [ "${tool}" = "rapidcheck" ]; then
+		if [ "${tool}" = "rapidcheck" ] || [ "${tool}" = "benchmark" ]; then
 			mkdir -p "${cache}"
 			# The same uid 1000 writes the binary cache and the downloads.
 			open_to_cases "${cache}"

@@ -12,7 +12,7 @@ bootstrap templates live in this repository.
 | Workflow | Purpose |
 |----------|---------|
 | `cpp-quality.yml` | clang-format, clang-tidy, cppcheck, cpplint, lizard, Metrix++ |
-| `cpp-tests.yml` | CMake build + CTest + coverage gate |
+| `cpp-tests.yml` | CMake build + CTest + coverage gate; optional benchmark medians against a record |
 | `cpp-docs.yml` | Doxygen HTML and Clang AST doc coverage |
 | `cpp-security.yml` | Forwards to commondevops secrets-sast + supply-chain (CodeQL in `cpp-codeql.yml`) |
 | `cpp-codeql.yml` | CodeQL SAST (in addition to semgrep) |

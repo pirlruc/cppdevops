@@ -71,7 +71,8 @@ jobs set `packages: read` and `container.credentials`.
 
 CMake configure/build, CTest, coverage gate (`scripts/check-coverage.sh`). The
 gate applies the thresholds to each `modules/*` folder and to the whole library
-(CPP-TEST-003).
+(CPP-TEST-003). With `benchmark_record` set, the job also compares Google
+Benchmark medians with a record (CPP-PERF-004).
 
 | Input | Default |
 |-------|---------|
@@ -80,6 +81,61 @@ gate applies the thresholds to each `modules/*` folder and to the whole library
 | `blocking` | `false` |
 | `run_ubuntu_compile` | `false`. Deprecated: the input stays so old callers validate. The job only warns and does not compile; `ci-cpp-ubuntu` stopped at 6.3.0 |
 | `property_test_label` | `""`. When set, the job fails before ctest runs unless at least one test carries this CTest label and each such test sets `RC_PARAMS` with an integer `seed=` (CPP-TEST-008, CPP-TEST-009) |
+| `benchmark_record` | `""`. The Google Benchmark record, relative to `library_path`. When set, the job runs the benchmarks and compares them with it (CPP-PERF-004, below) |
+| `benchmark_executables` | `""`. One executable per line, relative to `build-bench`. Required with `benchmark_record`; an empty list fails (CI-035) |
+| `benchmark_option` | `""`. CMake option set `ON` for the benchmark build, beside `PIRLRUC_WITH_BENCHMARKS=ON` |
+| `benchmark_repetitions` | `10`. Runs of each benchmark; the median is compared. Fewer than 3 fails |
+| `benchmark_metric` | `real_time`, or `cpu_time` |
+| `benchmark_tolerance_percent` | `""`. Only for a recorded deviation. Empty reads `benchmark_median_tolerance_percent` from the caller's profile (CI-022) |
+
+### Benchmarks (CPP-PERF-004)
+
+With `benchmark_record` set, the `tests` job configures a Release build in
+`build-bench` with `PIRLRUC_WITH_TESTS=OFF`, separate from the coverage build,
+and runs `scripts/bench-compare.py`. The script runs each executable with
+`--benchmark_repetitions`, reads the median of each benchmark from its JSON
+output, and fails when a median moves from the record by more than the
+tolerance, slower or faster. A benchmark with no record fails, and so does a
+recorded benchmark that did not run. The build and the comparison are steps of
+the `tests` job and its gate collects them, so `blocking: false` makes them
+advisory like the rest of the job. They are not a job of their own, because a
+new job with an image input would need its own zizmor exception.
+
+The tolerance is `benchmark_median_tolerance_percent`: from
+`benchmark_tolerance_percent` when a caller has a recorded deviation, else from
+`docs/guardrails/cpp/profile.thresholds.yml` in `library_path` or the caller
+root, else the value that this repository vendors in
+`scripts/cpp.profile.thresholds.yml`, which the threshold drift check holds
+equal to the guardrails pin. The log names the source (CI-022).
+
+**The record.** It is a Google Benchmark JSON document with one `median`
+entry per benchmark, committed in the library at `benchmark_record`. It comes
+from the job itself: every run uploads the medians it measured as the
+`benchmark-record-<library_path>-<concurrency_suffix>` artifact, kept for one
+day, also when the comparison fails. To adopt the check, point
+`benchmark_record` at a file that does not exist yet, let the run fail, and
+commit the file from its artifact. A change that moves a benchmark on purpose
+commits the record of its own run in the same change.
+
+**Runner noise.** GitHub-hosted runners are shared virtual machines, and the
+CPU model can differ from one run to the next. The check limits the noise in
+four ways:
+
+1. It compares the median of the repeated runs (10 by default), not the mean, so a
+   few preempted runs do not move it.
+2. The record is taken on the runner class of the check (CPP-PERF-004). A record
+   is only valid for the `runs_on` that produced it, and the script fails when
+   the record's `num_cpus` differs from the run's. A self-hosted runner with a
+   fixed CPU, passed through `runs_on`, gives the stablest record.
+3. The benchmark build is Release and has no coverage instrumentation.
+4. `benchmark_metric: cpu_time` excludes time spent waiting for the CPU, for
+   single-threaded code. `real_time` stays the default because it also counts
+   the work of the threads that the benchmark starts.
+
+A benchmark whose run-to-run spread on its runner class exceeds the tolerance
+is not ready for this gate. Stabilise it with a fixed input and fewer
+allocations in the timed loop, or run it on a fixed runner. A wider tolerance
+is a deviation with an Epic, not an input default.
 
 ---
 
