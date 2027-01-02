@@ -2534,3 +2534,36 @@ milestones:
         - "python3 scripts/check-script-cases.py passes"
         guardrail_refs:
         - CI-034
+    - id: CPPD-PIN-004
+      status: done
+      title: Pin commondevops v6.36.1 and upload the scan reports
+      decision: >-
+        In the context of the workflows that call commondevops, facing a
+        suppression checker newer than the workflow pin and a findings server
+        that no scan reached, we decided to pin v6.36.1 and to call
+        common-scan-upload while DEFECTDOJO_URL is set, to achieve one version
+        of the checks and one list of findings, accepting that the image builds
+        are not uploaded and reach the server through the weekly rescans.
+      overview:
+        problem: The workflow-policy job failed on the older pin, and no scan report left GitHub.
+        goal: Every commondevops pin is v6.36.1 and the CI and security runs on main upload their reports.
+      acceptance_criteria:
+      - Every commondevops pin and scripts_ref names v6.36.1
+      - The vendored suppression checker equals the one of the pin
+      - The upload runs only on main and only while DEFECTDOJO_URL is set
+      guardrail_refs:
+      - CI-034
+      - CI-071
+      tasks:
+      - id: CPPD-PIN-004-T1
+        status: done
+        title: "Move the pins and call the upload"
+        instructions:
+          files:
+          - .github/workflows/
+          - scripts/
+        verification:
+        - "sh scripts/check-ci-local.sh passes apart from the tsan fixture pair on the local engine"
+        guardrail_refs:
+        - CI-034
+        - CI-071

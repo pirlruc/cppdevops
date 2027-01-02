@@ -43,9 +43,9 @@ Contract reference: [`docs/workflows.md`](workflows.md).
 |----------------------|-----|
 | `docs/guardrails` | tag **1.25.3** → `766ecdc1ba800c2e387363c84f0e68f74ece227e` (`.github/submodule-pins.txt`) |
 | `.github/scaffold` | tag **1.25.4** → `dc4d338a0062671ee3e21fb945ca6c7edddd2408` |
-| commondevops `uses:` and `scripts_ref` | **v6.33.0** `f7932e71ccde0323e83423dc58a2633d8d1a6341`, one pin everywhere (CI-034). The seven `scripts/*suppression*.py` copies carry a `# Vendored from …@v6.33.0` header; re-vendor them with every pin move (`check_vendored_copies` compares them) |
+| commondevops `uses:` and `scripts_ref` | **v6.36.1** `2773fc57e3d6676584008f00a633f1a1950cedda`, one pin everywhere (CI-034). The seven `scripts/*suppression*.py` copies carry a `# Vendored from …@v6.36.1` header; re-vendor them with every pin move (`check_vendored_copies` compares them) |
 | containerdevops `uses:` | **6.27.0** `ddad4e921bbc52089d9b18ca6f1886cf6a3065ef` (image pipeline, hub description, devcontainer, registry sweep) |
-| Published images | The digests are in the "Image digests" sections of the newest GitHub Release. The scheduled rescans read them from there. Reusable defaults pin the 6.18.0 `linux/amd64` manifest (`d4648826…`), written back in v6.18.1. `cpp-security` and `cpp-infra` pin the ci-lint and ci-supply-chain digests that commondevops v6.29.0 to v6.31.0 use |
+| Published images | The digests are in the "Image digests" sections of the newest GitHub Release. The scheduled rescans read them from there. Reusable defaults pin the 6.18.0 `linux/amd64` manifest (`d4648826…`), written back in v6.18.1. `cpp-security` and `cpp-infra` pin the ci-lint and ci-supply-chain digests of ci-lint and ci-supply-chain 6.36.0, the defaults of commondevops v6.36.1 |
 
 ## Delivery status
 
@@ -64,6 +64,7 @@ Contract reference: [`docs/workflows.md`](workflows.md).
 | CPPD-WAVE6-001 | Done (v6.11.1: signed rescans) |
 | CPPD-TOOLS-001 | Done. T1-T7 (v6.12.0, v6.13.0: TSan, include-cleaner, property tests, abidiff image and `abi_check`), T8 on `feature-wave22` (benchmark medians against a record in `cpp-tests.yml`, `scripts/bench-compare.py`), T9 (`scripts/lint-units.sh`) |
 | CPPD-IMGGUARD-001 | Done: `image-guard` (commondevops `common-image-guard`) holds a Dependabot change to `docker/` in `required` |
+| CPPD-PIN-004 | Done on `feature-wave22`: commondevops v6.36.1, `upload-scans` in CI and security |
 | Deviations remaining | None. `docs/guardrail-deviations.yml` is empty. |
 
 ## Mobile toolchain pins (`CPP-BUILD-012`)
@@ -167,7 +168,8 @@ python3 .github/scaffold/scripts/issues-sync.py \
 
 ## Suggested next work
 
-1. CPPD-BASEAGE-001: between 2027-01-06 and 2027-01-15, pin bases created on or after 2026-12-21 (take #245's changes), build and scan locally, publish and write the digests back, so the 2027-01-20 scheduled rebuild passes the DOCKER-BUILD-006 age gate. On 2026-12-22 no newer base existed: DHI python 2026-12-12, ubuntu 24.04 2026-12-14. #245 now fails `image-guard` by design.
+0. Push `feature-wave22` and open the pull request. Then close or let Dependabot rebase #295: codeql-action and semgrep are taken; its python base waits for CPPD-BASEAGE-001; clang-format 23.1.8 is past the image's 23.1.0. `DEFECTDOJO_URL` and the `CF_ACCESS_*` secrets turn the upload on.
+1. CPPD-BASEAGE-001: between 2027-01-06 and 2027-01-15, pin bases created on or after 2026-12-21 (take the python base of #295), build and scan locally, publish and write the digests back, so the 2027-01-20 scheduled rebuild passes the DOCKER-BUILD-006 age gate. On 2026-12-22 no newer base existed: DHI python 2026-12-12, ubuntu 24.04 2026-12-14. A Dependabot change to `docker/` fails `image-guard` by design.
 2. The first caller with a hot vision algorithm (CPP-PERF-004) that sets `benchmark_record` is the first real run of the benchmark steps on a GitHub runner: it fails once by design, and its artifact becomes the committed record. Watch the spread of the next runs against the 10% tolerance.
 3. CPPD-HDRTIDY-001 is done in `feature-header-tidy`. The first header-only callers on the next tag (bor, mjolnir, nornir, runa) get new clang-tidy findings: file an issue per caller if the findings are not fixed first.
 4. The first caller that turns on `abi_check` is the first real run of the baseline worktree, the two builds and the report upload. Self-CI has no tagged library. Watch that run.
@@ -204,6 +206,7 @@ gitconfig under `RUNNER_TEMP`.
 
 ## Recent history
 
+- 2027-01-02: `feature-wave22`: commondevops v6.36.1, `upload-scans`, `run_dependabot_policy`, codeql-action 4.39.7 (CPPD-PIN-004). This replaces the failing `ops / workflow-policy` of the entry below.
 - 2027-01-02: `feature-wave22`: `fix(scripts): count module headers in the doc coverage gate` (CPPD-AUDIT22-001-T10, CPPD-BUG-02) and `feat(ci): compare benchmark medians with a record in cpp-tests` (CPPD-TOOLS-001-T8). The doc-coverage and benchmark fixture pairs join `check-fixtures.sh`, self-CI and local CI.
 - 2027-01-02: `feature-wave22` (local, not released): audit fixes CPPD-AUDIT22-001 and NjordLabs preparation CPPD-NJORD-001 (T1 licence open). Guardrails 1.25.3, scaffold 1.25.4. Local CI: `ops / workflow-policy` fails since `b012f4e`, because the scaffold sync vendored the suppression checker of commondevops v6.35.0 and the workflows pin v6.33.0; move the commondevops pin to v6.35.0 before the pull request.
 - 2026-12-22: **v6.18.1** writes the 6.18.0 digests back: Actions defaults `ghcr.io/pirlruc/ci-cpp@sha256:d4648826…` and the Hub and Packages tables for ci-cpp and ci-cpp-opencv. No image publish.
@@ -317,7 +320,7 @@ gitconfig under `RUNNER_TEMP`.
 
 - 2026-11-03: v6.4.0 published the folded images. v6.4.1 records the linux/amd64 manifests and does not republish. Debian `sha256:3f477649…`, Alpine `sha256:817f7935…`, OpenCV `sha256:5c603b88…`.
 
-*Last updated: 2027-01-02 — wave 22 audit fixes, doc coverage of module headers and the benchmark gate on `feature-wave22`; issues not synced; next: CPPD-BASEAGE-001 between 2027-01-06 and 2027-01-15.*
+*Last updated: 2027-01-02 — wave 22 audit fixes, doc coverage of module headers and the benchmark gate on `feature-wave22`; commondevops v6.36.1 pinned; issues not synced; next: CPPD-BASEAGE-001 between 2027-01-06 and 2027-01-15.*
 
 *Last updated: 2026-12-23 — wave 21: v6.19.0; next: CPPD-BASEAGE-001 between 2027-01-06 and 2027-01-15.*
 

@@ -294,6 +294,14 @@ Private repo: `sign` is false (SC-SIGN-001 / SC-PROV-001 deviations).
 `ops-repo-ci` and `common-threshold-drift.yml`, which runs
 `scripts/check-threshold-drift.sh`. Secret-backed
 jobs skip Dependabot (CI-024). The token-free `pins` job still runs.
+`GUARDRAILS_READ_TOKEN` is also the `scaffold_token`, so it needs contents read
+on github-scaffold.
+
+On a push or manual run, `upload-scans` sends the gitleaks, semgrep and zizmor
+reports to DefectDojo with commondevops `common-scan-upload.yml` (CI-071). It
+runs only while the repository variable `DEFECTDOJO_URL` is set, and uploads
+only from `main`. Behind Cloudflare Access it needs the secrets
+`CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`.
 
 ## `cppdevops-security.yml` (scheduled)
 
@@ -301,6 +309,9 @@ Weekly Wednesday 06:17 UTC (staggered vs commondevops Mon / containerdevops Tue)
 plus `workflow_dispatch`. Secrets/SAST + supply-chain via commondevops; published
 `ci-cpp` rescan via containerdevops at the same digest as reusable workflow
 `container:` pins (`ghcr.io/pirlruc/ci-cpp@sha256:d4648826…`, not `:latest`).
+`upload-scans` sends the secrets, SAST, supply-chain and rescan reports to
+DefectDojo under the same conditions as in the CI. The image builds of
+`ci-cpp-image.yml` upload nothing; the rescans cover the published images.
 
 ---
 

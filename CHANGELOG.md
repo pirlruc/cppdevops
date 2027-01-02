@@ -7,10 +7,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- The self CI and the weekly security run send their scan reports to DefectDojo through commondevops `common-scan-upload.yml` while the repository variable `DEFECTDOJO_URL` is set; `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` pass a Cloudflare Access service token (CI-071, CPPD-PIN-004).
+- The self CI checks `.github/dependabot.yml` for ignore review dates, cooldowns and git registries, and reads the private scaffold in the doc lint and the vendored copies check (SC-DEP-006).
 - `cpp-tests.yml` runs Google Benchmark executables and compares each median with a committed record, failing past `benchmark_median_tolerance_percent` in either direction (CPP-PERF-004, CPPD-TOOLS-001-T8). It is off until a caller sets `benchmark_record` and `benchmark_executables`, and it uploads the record of each run as an artifact. `scripts/bench-compare.py` reads the tolerance from the caller's profile, or uses the vendored value of the guardrails pin (CI-022). The `benchmark` fixture pair checks a run against a record made in the same container.
 
 ### Changed
 
+- Pins commondevops v6.36.1. `cpp-infra.yml` and `cpp-security.yml` run in the ci-lint and ci-supply-chain 6.36.0 images, whose newer linters and scanners can report new findings (CPPD-PIN-004).
+- `cpp-codeql.yml` runs codeql-action 4.39.7, which fixes GHSA-r4rr-x8p7-qv2x. The pre-commit template moves semgrep to 1.190.0.
 - `check-coverage.sh` checks the thresholds for each module and for the library, fails when a folder with `.cpp` files under `src` reports no line, and fails when the image has no gcov driver. It no longer installs `llvm-18`, so a caller that still passes the `ci-cpp-opencv` 6.3.0 image must move to a current image (CPPD-AUDIT22-001-T2).
 - `cpp-tests.yml` `run_ubuntu_compile` defaults to `false`, and the job warns when a caller sets it (CPPD-DES-01). A ruleset that requires the `ubuntu-compile` check sees it skipped.
 - Every workflow starts with `permissions: {}` (CPPD-BUG-06). `cpp-devcontainer.yml` marks its unused `scripts_ref` input deprecated.
