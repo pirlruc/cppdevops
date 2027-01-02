@@ -54,7 +54,8 @@ updates:
     cooldown:
       default-days: 7
     ignore:
-      # PY-RUN-003 keeps CPython 3.13 until the 2027-04 re-evaluation.
+      # PY-RUN-003 keeps CPython 3.13 until the April re-evaluation.
+      # review: 2027-04-30
       - dependency-name: "python"
         versions: [">= 3.14"]
 
@@ -64,12 +65,45 @@ updates:
     multi-ecosystem-group: all-dependencies
     ignore:
       # CPP-BUILD-004: Ubuntu 24.04 is the compile-and-ctest reference OS.
-      # Review 2027-01-31.
+      # review: 2027-01-31
       - dependency-name: "library/ubuntu"
         versions: [">= 24.10"]
     registries:
       - github-private
       - dhi
+    cooldown:
+      default-days: 7
+
+  # The hashed requirements locks of the image (SC-DEP-001).
+  - package-ecosystem: pip
+    directory: /docker/ci-cpp
+    patterns: ["*"]
+    multi-ecosystem-group: all-dependencies
+    registries:
+      - github-private
+    # The Dependabot secret only reads repository contents (SC-DEP-005).
+    insecure-external-code-execution: allow
+    cooldown:
+      default-days: 7
+
+  # The hashed requirements locks of the image (SC-DEP-001).
+  - package-ecosystem: pip
+    directory: /docker/ci-cpp-opencv
+    patterns: ["*"]
+    multi-ecosystem-group: all-dependencies
+    registries:
+      - github-private
+    # The Dependabot secret only reads repository contents (SC-DEP-005).
+    insecure-external-code-execution: allow
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: docker
+    directory: /templates/cpp/devcontainer
+    patterns: ["*"]
+    multi-ecosystem-group: all-dependencies
+    registries:
+      - github-private
     cooldown:
       default-days: 7
 
