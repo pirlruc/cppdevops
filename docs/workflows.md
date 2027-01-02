@@ -227,8 +227,8 @@ Private repo: `sign` is false (SC-SIGN-001 / SC-PROV-001 deviations).
 ## `cppdevops-ci.yml` (self)
 
 `push` / `pull_request` on `main` plus `workflow_dispatch`. Calls commondevops
-`ops-repo-ci` and runs `scripts/check-threshold-drift.sh` through
-`cpp-threshold-drift.yml`. Secret-backed
+`ops-repo-ci` and `common-threshold-drift.yml`, which runs
+`scripts/check-threshold-drift.sh`. Secret-backed
 jobs skip Dependabot (CI-024). The token-free `pins` job still runs.
 
 ## `cppdevops-security.yml` (scheduled)

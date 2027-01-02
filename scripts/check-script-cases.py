@@ -169,9 +169,9 @@ class ThresholdDrift(TempCase):
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("drifted", result.stderr)
 
-    def test_self_ci_uses_the_reusable(self) -> None:
+    def test_self_ci_uses_the_shared_drift_job(self) -> None:
         job = jobs(WORKFLOWS / "cppdevops-ci.yml")["threshold-drift"]
-        self.assertIn("uses: ./.github/workflows/cpp-threshold-drift.yml", job)
+        self.assertRegex(job, r"uses: \S+/common-threshold-drift\.yml@[0-9a-f]{40}")
 
 
 class Coverage(TempCase):

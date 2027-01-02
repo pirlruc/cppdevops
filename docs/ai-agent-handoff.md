@@ -112,6 +112,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
 - Coverage counts `include|src` and `modules/*/include|src` with filters relative to the root. `check-coverage.sh` gates each module and the total, fails a folder that has `.cpp` files under `src` and no measured line (also a module that the build skips), and installs nothing: an image without `llvm-cov` or `gcov` fails.
 - Script and workflow rules are cases in `python3 scripts/check-script-cases.py` (`pins` and local CI). Coverage with the real gcovr is the `coverage` pair of `fixtures/`.
 - `common-threshold-drift.yml` runs `check-threshold-drift.sh` with `sh`, so it stays POSIX. A guardrails pin move can add a profile key: re-vendor `scripts/cpp.profile.thresholds.yml` in the same change.
+- zizmor 1.32 rejects a `uses: ./` call and actionlint 1.7.12 does not read `$/`, so self CI calls the commondevops workflow, not this repository's wrapper.
 - A guard that needs this repository's name reads `workflow_repository` from `toJSON(job)`, never a literal owner.
 - The non-root container part of CPPD-SEC-01 is not done: the analysis jobs still run `--user root`.
 - `cpp-codeql` `vcpkg_max_concurrency` is empty by default. heimdallcv sets `1` because a traced Ceres build on `ubuntu-24.04` exited 137.
@@ -200,7 +201,7 @@ gitconfig under `RUNNER_TEMP`.
 
 ## Recent history
 
-- 2027-01-02: `feature-wave22` (local, not released): audit fixes CPPD-AUDIT22-001 and NjordLabs preparation CPPD-NJORD-001 (T1 licence open). Guardrails 1.25.3, scaffold 1.25.4.
+- 2027-01-02: `feature-wave22` (local, not released): audit fixes CPPD-AUDIT22-001 and NjordLabs preparation CPPD-NJORD-001 (T1 licence open). Guardrails 1.25.3, scaffold 1.25.4. Local CI: `ops / workflow-policy` fails since `b012f4e`, because the scaffold sync vendored the suppression checker of commondevops v6.35.0 and the workflows pin v6.33.0; move the commondevops pin to v6.35.0 before the pull request.
 - 2026-12-22: **v6.18.1** writes the 6.18.0 digests back: Actions defaults `ghcr.io/pirlruc/ci-cpp@sha256:d4648826…` and the Hub and Packages tables for ci-cpp and ci-cpp-opencv. No image publish.
 - 2026-12-22: **v6.18.0** republishes ci-cpp (Debian `de979838…`/amd64 `d4648826…`, Alpine `2a18e739…`/amd64 `80103e11…`) and ci-cpp-opencv (`5d6fe1d3…`/amd64 `9b8cbe3a…`) with the ci user looked up by id. cosign verified in each publish job.
 - 2026-12-22: `feature-ci-user-by-id`: the Dockerfiles look up uid and gid 1000 in the account files instead of `id -u` (BusyBox reads the number as a name), and the structure tests count one entry each (CPPD-RESCANPARITY-001). Republishes all three images at the next tag; the bases did not change, so CPPD-BASEAGE-001 still refreshes them in its January window.

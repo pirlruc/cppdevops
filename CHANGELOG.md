@@ -11,7 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - `cpp-tests.yml` `run_ubuntu_compile` defaults to `false`, and the job warns when a caller sets it (CPPD-DES-01). A ruleset that requires the `ubuntu-compile` check sees it skipped.
 - Every workflow starts with `permissions: {}` (CPPD-BUG-06). `cpp-devcontainer.yml` marks its unused `scripts_ref` input deprecated.
 - The `scripts_ref` guards read the repository of the workflow from the job context instead of a fixed name (CPPD-NJORD-001).
-- The self CI runs the threshold drift check through `cpp-threshold-drift.yml`.
+- The self CI runs the threshold drift check with commondevops `common-threshold-drift.yml`, the job that `cpp-threshold-drift.yml` calls.
 - Dependabot also updates the Python locks of both images and the devcontainer template image, and each ignore carries a review date.
 
 ### Fixed
