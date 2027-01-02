@@ -88,10 +88,8 @@ on:
       container_token:
         required: false
 
-# CI-025: workflow permissions are the union of the job permissions.
-permissions:
-  contents: read
-  packages: read
+# CI-025: default deny; each job grants what it needs.
+permissions: {}
 
 # A called workflow sees the caller's name in github.workflow. Sharing that
 # name across callees puts fuzz, infra, and security in one group, and GitHub
@@ -138,11 +136,14 @@ jobs:
         env:
           SCRIPTS_REF: ${{ inputs.scripts_ref }}
           REPO: ${{ github.repository }}
+          JOB: ${{ toJSON(job) }}
         working-directory: ${{ github.workspace }}
         run: |
           ref="${SCRIPTS_REF}"
           if [ -z "${ref}" ]; then
-            if [ "${REPO}" != "pirlruc/cppdevops" ]; then
+            # REPO is the caller. The job context names the repository of this file.
+            self="$(printf '%s\n' "${JOB}" | sed -n 's/.*"workflow_repository": *"\([^"]*\)".*/\1/p')"
+            if [ "${REPO}" != "${self}" ]; then
               echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
               exit 1
             fi
@@ -260,3 +261,8 @@ jobs:
           bash "${GITHUB_WORKSPACE}/_cppdevops/scripts/gate-aggregate.sh" \
             build="${BUILD_OUTCOME}" \
             run="${RUN_OUTCOME}"
+
+      - name: Remove the vcpkg git config that holds the token
+        if: always()
+        working-directory: ${{ github.workspace }}
+        run: rm -f "${RUNNER_TEMP}/vcpkg-gitconfig"

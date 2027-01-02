@@ -58,10 +58,8 @@ on:
         type: string
         default: '"ubuntu-24.04"'
 
-# CI-025: workflow permissions are the union of the job permissions.
-permissions:
-  contents: read
-  packages: read
+# CI-025: default deny; each job grants what it needs.
+permissions: {}
 
 # github.workflow is the caller name here. Keep this group off the fuzz and security groups.
 # One group per caller workflow, ref, working_directory, and suffix (CI-058).

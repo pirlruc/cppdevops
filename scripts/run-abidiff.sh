@@ -6,7 +6,8 @@
 #
 # Each prefix is a cmake install with include/ and lib/. Without
 # --library, exactly one lib/lib*.so must exist in each prefix.
-# Any ABI change fails. Both SONAMEs are printed for information.
+# A changed or removed symbol or type fails; added symbols pass
+# (--no-added-syms). Both SONAMEs are printed for information.
 #
 # Exit 0: no ABI change. Exit 1: ABI break. Exit 2: usage, input or
 # tool error. Exactly one "abi-result:" line is printed.

@@ -57,8 +57,7 @@ on:
       checkout_token:
         required: false
 
-permissions:
-  contents: read
+permissions: {}
 
 # One group per caller workflow, ref, repository, and suffix (CI-058).
 concurrency:

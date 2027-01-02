@@ -39,6 +39,8 @@ jobs:
         run: python3 scripts/check-scripts-ref-steps.py
       - name: Gate aggregator cases (CI-035)
         run: sh scripts/check-gate-aggregate.sh
+      - name: Script and workflow cases (CI-035)
+        run: python3 scripts/check-script-cases.py
 
   ops:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
@@ -99,44 +101,15 @@ jobs:
     with:
       languages: python,actions
 
+  # The reusable calls commondevops common-threshold-drift.yml, which checks out
+  # the pinned guardrails and runs scripts/check-threshold-drift.sh.
   threshold-drift:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
     permissions:
       contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Require GUARDRAILS_READ_TOKEN
-        id: token
-        env:
-          # A token without contents:read on pirlruc/guardrails 403s.
-          # Cross-repo checkout needs this PAT.
-          GUARDRAILS_TOKEN: ${{ secrets.GUARDRAILS_READ_TOKEN }}
-        run: |
-          set -euo pipefail
-          if [ -z "${GUARDRAILS_TOKEN}" ]; then
-            echo "::error::GUARDRAILS_READ_TOKEN is required. Dependabot skips this job; every other run checks content drift." >&2
-            exit 1
-          fi
-          echo "sha=$(git rev-parse HEAD:docs/guardrails)" >> "$GITHUB_OUTPUT"
-      - name: Clear gitlink placeholder
-        run: rm -rf docs/guardrails
-      - name: Checkout pinned guardrails gitlink
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: pirlruc/guardrails
-          ref: ${{ steps.token.outputs.sha }}
-          token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
-          persist-credentials: false
-          path: docs/guardrails
-          sparse-checkout: |
-            cpp/profile.thresholds.yml
-          sparse-checkout-cone-mode: false
-      - name: Drift-check vendored C++ thresholds
-        run: bash scripts/check-threshold-drift.sh
+    uses: ./.github/workflows/cpp-threshold-drift.yml
+    secrets:
+      checkout_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
   # Each fixtures/<tool> pair must give its known result in the ci-cpp image
   # that the reusables default to: pass exits 0, fail fails with the tool's
@@ -172,7 +145,7 @@ jobs:
           IMAGE: ${{ steps.image.outputs.image }}
         run: |
           set -euo pipefail
-          sh scripts/check-fixtures.sh --image "${IMAGE}" tsan include-cleaner lint-units lint-modules header-only rapidcheck abi
+          sh scripts/check-fixtures.sh --image "${IMAGE}" tsan include-cleaner lint-units lint-modules header-only rapidcheck abi coverage
 
   # Dependabot gets no secrets, so ci-cpp-image.yml skips its pull requests.
   # A Dependabot change to docker/ fails here until a maintainer takes it into a

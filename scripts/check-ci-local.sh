@@ -21,6 +21,8 @@ echo "==> scripts_ref guard (CI-034)"
 python3 scripts/check-scripts-ref-steps.py
 echo "==> gate aggregator cases (CI-035)"
 sh scripts/check-gate-aggregate.sh
+echo "==> script and workflow cases (CI-035)"
+python3 scripts/check-script-cases.py
 echo "==> vendored thresholds"
 bash scripts/check-threshold-drift.sh
 
@@ -34,4 +36,4 @@ echo "==> fixture pass and fail cases (CPPD-TOOLS-001)"
 # script never pulls: pull it first (docker login ghcr.io) or set
 # CPPDEVOPS_FIXTURE_IMAGE to a local build of docker/ci-cpp.
 fixture_image="${CPPDEVOPS_FIXTURE_IMAGE:-$(grep -oE 'ghcr\.io/pirlruc/ci-cpp@sha256:[0-9a-f]{64}' .github/workflows/cpp-dynamic.yml | sort -u)}"
-sh scripts/check-fixtures.sh --image "${fixture_image}" tsan include-cleaner lint-units lint-modules header-only rapidcheck abi
+sh scripts/check-fixtures.sh --image "${fixture_image}" tsan include-cleaner lint-units lint-modules header-only rapidcheck abi coverage

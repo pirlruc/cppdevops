@@ -13,8 +13,7 @@ on:
       - ".github/workflows/hub-description.yml"
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: hub-description-${{ github.workflow }}-${{ github.ref }}

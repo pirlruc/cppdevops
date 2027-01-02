@@ -31,8 +31,7 @@ on:
         type: string
         default: ""
 
-permissions:
-  contents: read
+permissions: {}
 
 # One group per caller workflow, ref, repository, and suffix (CI-058).
 concurrency:

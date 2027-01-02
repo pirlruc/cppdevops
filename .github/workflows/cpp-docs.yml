@@ -52,10 +52,8 @@ on:
       container_token:
         required: false
 
-# CI-025: workflow permissions are the union of the job permissions.
-permissions:
-  contents: read
-  packages: read
+# CI-025: default deny; each job grants what it needs.
+permissions: {}
 
 # ci-cpp-opencv ships dash as /bin/sh. Steps use pipefail.
 defaults:
@@ -95,11 +93,14 @@ jobs:
         env:
           SCRIPTS_REF: ${{ inputs.scripts_ref }}
           REPO: ${{ github.repository }}
+          JOB: ${{ toJSON(job) }}
         working-directory: ${{ github.workspace }}
         run: |
           ref="${SCRIPTS_REF}"
           if [ -z "${ref}" ]; then
-            if [ "${REPO}" != "pirlruc/cppdevops" ]; then
+            # REPO is the caller. The job context names the repository of this file.
+            self="$(printf '%s\n' "${JOB}" | sed -n 's/.*"workflow_repository": *"\([^"]*\)".*/\1/p')"
+            if [ "${REPO}" != "${self}" ]; then
               echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
               exit 1
             fi

@@ -37,7 +37,9 @@ on:
         type: boolean
         default: false
       scripts_ref:
-        description: Must match the caller's uses pin of this workflow
+        description: >-
+          Deprecated and unused: this workflow pins the scripts of the
+          containerdevops call itself. Kept so existing callers still validate.
         required: false
         type: string
         default: ""
@@ -49,8 +51,7 @@ on:
       scripts_token:
         required: false
 
-permissions:
-  contents: read
+permissions: {}
 
 # One group per caller workflow, ref, working_directory, and suffix (CI-058).
 concurrency:

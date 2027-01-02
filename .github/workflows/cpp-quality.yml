@@ -64,8 +64,8 @@ on:
       abi_check:
         description: >-
           Compare the ABI of the shared library with the previous release
-          tag using abidiff (CPP-API-011). Any ABI change fails. Fetches the
-          full history. Leave off until the first release is tagged.
+          tag using abidiff (CPP-API-011). A changed or removed symbol or type
+          fails; added symbols pass. Fetches the full history. Leave off until the first release is tagged.
         required: false
         type: boolean
         default: false
@@ -143,11 +143,14 @@ jobs:
         env:
           SCRIPTS_REF: ${{ inputs.scripts_ref }}
           REPO: ${{ github.repository }}
+          JOB: ${{ toJSON(job) }}
         working-directory: ${{ github.workspace }}
         run: |
           ref="${SCRIPTS_REF}"
           if [ -z "${ref}" ]; then
-            if [ "${REPO}" != "pirlruc/cppdevops" ]; then
+            # REPO is the caller. The job context names the repository of this file.
+            self="$(printf '%s\n' "${JOB}" | sed -n 's/.*"workflow_repository": *"\([^"]*\)".*/\1/p')"
+            if [ "${REPO}" != "${self}" ]; then
               echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
               exit 1
             fi
@@ -390,10 +393,23 @@ jobs:
           SHA: ${{ steps.abi_base.outputs.sha }}
           LIBRARY_PATH: ${{ inputs.library_path }}
           TESTS_OPTION: ${{ inputs.tests_option }}
+          SUBMODULE_TOKEN: ${{ secrets.checkout_token }}
         run: |
           set -euo pipefail
           abi="${RUNNER_TEMP}/abi"
           git worktree add --detach "${abi}/old-src" "${SHA}"
+          if [[ -f "${abi}/old-src/.gitmodules" ]]; then
+            # The token reaches this one git command and is not written to disk.
+            (
+              if [[ -n "${SUBMODULE_TOKEN:-}" ]]; then
+                export GIT_CONFIG_COUNT=1
+                export GIT_CONFIG_KEY_0="url.https://x-access-token:${SUBMODULE_TOKEN}@github.com/.insteadOf"
+                export GIT_CONFIG_VALUE_0="https://github.com/"
+              fi
+              git -C "${abi}/old-src" submodule update --init --recursive
+            )
+          fi
+          unset SUBMODULE_TOKEN
           if [[ ! -f "${abi}/old-src/${LIBRARY_PATH}/CMakeLists.txt" ]]; then
             echo "::error::${LIBRARY_PATH} has no CMakeLists.txt at the baseline ${SHA} (CI-035)." >&2
             exit 1
@@ -457,7 +473,7 @@ jobs:
           echo "outcome=${outcome}" >>"${GITHUB_OUTPUT}"
 
       - name: Upload the ABI report
-        if: always() && inputs.abi_check
+        if: always() && inputs.abi_check && steps.abi.outcome != 'skipped'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.abi_base.outputs.artifact }}
@@ -489,3 +505,8 @@ jobs:
             lizard="${LIZARD}" \
             metrix="${METRIX}" \
             abi="${ABI}"
+
+      - name: Remove the vcpkg git config that holds the token
+        if: always()
+        working-directory: ${{ github.workspace }}
+        run: rm -f "${RUNNER_TEMP}/vcpkg-gitconfig"

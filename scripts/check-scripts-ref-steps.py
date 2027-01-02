@@ -15,6 +15,7 @@ Usage: python3 scripts/check-scripts-ref-steps.py
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import sys
@@ -24,23 +25,27 @@ STEP_NAME = "- name: Check scripts_ref (CI-034)"
 STEP_START = re.compile(r"^ {6}- ")
 JOB_START = re.compile(r"^ {2}[A-Za-z0-9_-]+:\s*$")
 SCRIPTS_CHECKOUT = re.compile(r"^ {10}ref: \$\{\{ inputs\.scripts_ref\b")
-THIS_REPO = "pirlruc/cppdevops"
+THIS_REPO = "NjordLabs/cppdevops"
 SHA = "a5bc3b63445b605201ca2e37f906f81575ba8291"
+
+# What toJSON(job) gives a step: it names the repository of the workflow file.
+# The owner here is not the present one, so no copy can name it (CPPD-NJORD-001).
+JOB = json.dumps({"status": "success", "workflow_repository": THIS_REPO}, indent=2)
 
 # (ref, repository, expected exit code)
 CASES: tuple[tuple[str, str, int], ...] = (
     ("", THIS_REPO, 0),
-    ("", "pirlruc/caller", 1),
-    (SHA, "pirlruc/caller", 0),
-    ("v6.13.0", "pirlruc/caller", 0),
-    ("main", "pirlruc/caller", 1),
+    ("", "someone/caller", 1),
+    (SHA, "someone/caller", 0),
+    ("v6.13.0", "someone/caller", 0),
+    ("main", "someone/caller", 1),
     ("feature-x", THIS_REPO, 1),
-    (SHA[:39], "pirlruc/caller", 1),
-    (SHA.upper(), "pirlruc/caller", 1),
-    (SHA + "0", "pirlruc/caller", 1),
-    ("v6.13.0-rc1", "pirlruc/caller", 1),
-    ("6.13.0", "pirlruc/caller", 1),
-    ("refs/heads/main", "pirlruc/caller", 1),
+    (SHA[:39], "someone/caller", 1),
+    (SHA.upper(), "someone/caller", 1),
+    (SHA + "0", "someone/caller", 1),
+    ("v6.13.0-rc1", "someone/caller", 1),
+    ("6.13.0", "someone/caller", 1),
+    ("refs/heads/main", "someone/caller", 1),
 )
 
 
@@ -82,7 +87,12 @@ def run_cases(body: str) -> list[str]:
     for ref, repo, want in CASES:
         result = subprocess.run(
             ["sh", "-eu", "-c", body],
-            env={"PATH": "/usr/bin:/bin", "SCRIPTS_REF": ref, "REPO": repo},
+            env={
+                "PATH": "/usr/bin:/bin",
+                "SCRIPTS_REF": ref,
+                "REPO": repo,
+                "JOB": JOB,
+            },
             capture_output=True,
             text=True,
             check=False,
