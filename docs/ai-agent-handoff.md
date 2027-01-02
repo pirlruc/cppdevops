@@ -113,6 +113,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
 - Script and workflow rules are cases in `python3 scripts/check-script-cases.py` (`pins` and local CI). Coverage with the real gcovr is the `coverage` pair of `fixtures/`.
 - `common-threshold-drift.yml` runs `check-threshold-drift.sh` with `sh`, so it stays POSIX. A guardrails pin move can add a profile key: re-vendor `scripts/cpp.profile.thresholds.yml` in the same change.
 - zizmor 1.32 rejects a `uses: ./` call and actionlint 1.7.12 does not read `$/`, so self CI calls the commondevops workflow, not this repository's wrapper.
+- On the host's `default` Docker engine the `tsan` fixture pair stops with `CHECK failed: ... personality(... ADDR_NO_RANDOMIZE)`: the seccomp profile refuses the call. The other seven pairs run there (2027-01-02); GitHub runs `tsan`.
 - A guard that needs this repository's name reads `workflow_repository` from `toJSON(job)`, never a literal owner.
 - The non-root container part of CPPD-SEC-01 is not done: the analysis jobs still run `--user root`.
 - `cpp-codeql` `vcpkg_max_concurrency` is empty by default. heimdallcv sets `1` because a traced Ceres build on `ubuntu-24.04` exited 137.
