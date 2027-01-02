@@ -6,7 +6,7 @@
 |-------|-------|
 | **Folder** | cppdevops |
 | **Remote** | <https://github.com/pirlruc/cppdevops> |
-| **Branch** | `main`. Published tip is **v6.20.0** (PR #296, 2027-01-02); its `ci-cpp` digests follow in a write-back. Guardrails 1.25.3, scaffold 1.25.4. The other pins are in the table below. `ci-cpp-image.yml` calls `container-image-pipeline` once per image name. v6.11.1 wrote back the 6.11.0 digests and turned on `verify_signature` on every rescan (CPPD-WAVE6-001-T3 closes after one green dispatch of `cppdevops-security.yml`). Hub updates `ci-cpp` and `ci-cpp-opencv` only. |
+| **Branch** | `main`. Published tip is **v6.20.1** after this release; v6.20.0 (PR #296, 2027-01-02) published the images and v6.20.1 writes their digests back. Guardrails 1.25.3, scaffold 1.25.4. The other pins are in the table below. `ci-cpp-image.yml` calls `container-image-pipeline` once per image name. v6.11.1 wrote back the 6.11.0 digests and turned on `verify_signature` on every rescan (CPPD-WAVE6-001-T3 closes after one green dispatch of `cppdevops-security.yml`). Hub updates `ci-cpp` and `ci-cpp-opencv` only. |
 | **Role** | Reusable GitHub Actions workflows + C++ library bootstrap templates/scripts + `ci-cpp` image |
 | **Type** | CI infrastructure (not a C++ library) |
 
@@ -26,7 +26,7 @@ contexts `docker/ci-cpp/` (Debian and Alpine, both with vcpkg) and
 
 Standalone library callers should pin `pirlruc/cppdevops@<sha>` (`CI-018`)
 and pass the same value as `scripts_ref`. The published analysis image is
-ci-cpp 6.18.0 Debian. Actions pins the linux/amd64 manifest.
+ci-cpp 6.20.0 Debian. Actions pins the linux/amd64 manifest.
 Hub/Packages, one page per image:
 [`docs/docker-hub-ci-cpp.md`](docker-hub-ci-cpp.md),
 [`docs/docker-hub-ci-cpp-ubuntu.md`](docker-hub-ci-cpp-ubuntu.md),
@@ -45,7 +45,7 @@ Contract reference: [`docs/workflows.md`](workflows.md).
 | `.github/scaffold` | tag **1.25.4** → `dc4d338a0062671ee3e21fb945ca6c7edddd2408` |
 | commondevops `uses:` and `scripts_ref` | **v6.36.1** `2773fc57e3d6676584008f00a633f1a1950cedda`, one pin everywhere (CI-034). The seven `scripts/*suppression*.py` copies carry a `# Vendored from …@v6.36.1` header; re-vendor them with every pin move (`check_vendored_copies` compares them) |
 | containerdevops `uses:` | **6.28.0** `46242787982d0d0ada255945672c7884c1480dfc` (image pipeline, hub description, devcontainer, registry sweep). The image and Hub Overview callers leave Docker Hub out without its secrets or with `vars.DOCKERHUB_PUBLISH == 'false'` (`scripts/check-script-cases.py` `DockerHubGuard`) |
-| Published images | The digests are in the "Image digests" sections of the newest GitHub Release. The scheduled rescans read them from there. Reusable defaults pin the 6.18.0 `linux/amd64` manifest (`d4648826…`), written back in v6.18.1. `cpp-security` and `cpp-infra` pin the ci-lint and ci-supply-chain digests of ci-lint and ci-supply-chain 6.36.0, the defaults of commondevops v6.36.1 |
+| Published images | The digests are in the "Image digests" sections of the newest GitHub Release. The scheduled rescans read them from there. Reusable defaults pin the 6.20.0 `linux/amd64` manifest (`39bc0f3b…`), written back in v6.20.1. `cpp-security` and `cpp-infra` pin the ci-lint and ci-supply-chain digests of ci-lint and ci-supply-chain 6.36.0, the defaults of commondevops v6.36.1 |
 
 ## Delivery status
 
@@ -169,7 +169,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
 
 ## Suggested next work
 
-0. Push `feature-wave22` and open the pull request. Then close or let Dependabot rebase #295: codeql-action and semgrep are taken; its python base waits for CPPD-BASEAGE-001; clang-format 23.1.8 is past the image's 23.1.0. `DEFECTDOJO_URL` and the `CF_ACCESS_*` secrets turn the upload on.
+0. `feature-wave22` is released (v6.20.0). Close or let Dependabot rebase #295: codeql-action and semgrep are taken; its python base waits for CPPD-BASEAGE-001; clang-format 23.1.8 is past the image's 23.1.0. `DEFECTDOJO_URL` and the `CF_ACCESS_*` secrets turn the upload on.
 1. CPPD-BASEAGE-001: between 2027-01-06 and 2027-01-15, pin bases created on or after 2026-12-21 (take the python base of #295), build and scan locally, publish and write the digests back, so the 2027-01-20 scheduled rebuild passes the DOCKER-BUILD-006 age gate. On 2026-12-22 no newer base existed: DHI python 2026-12-12, ubuntu 24.04 2026-12-14. A Dependabot change to `docker/` fails `image-guard` by design.
 2. The first caller with a hot vision algorithm (CPP-PERF-004) that sets `benchmark_record` is the first real run of the benchmark steps on a GitHub runner: it fails once by design, and its artifact becomes the committed record. Watch the spread of the next runs against the 10% tolerance.
 3. CPPD-HDRTIDY-001 is done in `feature-header-tidy`. The first header-only callers on the next tag (bor, mjolnir, nornir, runa) get new clang-tidy findings: file an issue per caller if the findings are not fixed first.
@@ -207,6 +207,8 @@ gitconfig under `RUNNER_TEMP`.
 
 ## Recent history
 
+- 2027-01-02: **v6.20.1** writes the 6.20.0 digests back: Actions defaults `ghcr.io/pirlruc/ci-cpp@sha256:39bc0f3b…` and the Hub and Packages tables for ci-cpp and ci-cpp-opencv. No image publish.
+- 2027-01-02: **v6.20.0** republishes ci-cpp (Debian `4bcbbb0d…`/amd64 `39bc0f3b…`, Alpine `ed499fb5…`/amd64 `b63ba32f…`) and ci-cpp-opencv (`f59573bf…`/amd64 `d9d4ea52…`). `cosign verify` of the three indexes passed on 2027-01-02 (identity containerdevops `container-publish.yml`, `--certificate-github-workflow-repository pirlruc/cppdevops`).
 - 2027-01-02: `feature-wave22`: `test(fixtures): give the benchmark pair a modeled time` makes the benchmark fixture deterministic (CPPD-TOOLS-001-T8 follow-up).
 - 2027-01-02: `feature-wave22`: commondevops v6.36.1, `upload-scans`, `run_dependabot_policy`, codeql-action 4.39.7 (CPPD-PIN-004). This replaces the failing `ops / workflow-policy` of the entry below.
 - 2027-01-02: `feature-wave22`: `fix(scripts): count module headers in the doc coverage gate` (CPPD-AUDIT22-001-T10, CPPD-BUG-02) and `feat(ci): compare benchmark medians with a record in cpp-tests` (CPPD-TOOLS-001-T8). The doc-coverage and benchmark fixture pairs join `check-fixtures.sh`, self-CI and local CI.
@@ -322,7 +324,7 @@ gitconfig under `RUNNER_TEMP`.
 
 - 2026-11-03: v6.4.0 published the folded images. v6.4.1 records the linux/amd64 manifests and does not republish. Debian `sha256:3f477649…`, Alpine `sha256:817f7935…`, OpenCV `sha256:5c603b88…`.
 
-*Last updated: 2027-01-02 — release v6.20.0 (PR #296): wave 22 audit fixes (CPPD-AUDIT22-001), the NjordLabs preparation (CPPD-NJORD-001 T1–T3), commondevops v6.36.1 and containerdevops 6.28.0 with the scan upload (CPPD-PIN-004), the curl apt pins (CPPD-APTPIN-001 filed); next: the ci-cpp digest write-back, CPPD-BASEAGE-001 between 2027-01-06 and 2027-01-15, CPPD-NJORD-001-T4 after the transfer.*
+*Last updated: 2027-01-02 — release v6.20.0 (PR #296): wave 22 audit fixes (CPPD-AUDIT22-001), the NjordLabs preparation (CPPD-NJORD-001 T1–T3), commondevops v6.36.1 and containerdevops 6.28.0 with the scan upload (CPPD-PIN-004), the curl apt pins (CPPD-APTPIN-001 filed); then v6.20.1 writes the 6.20.0 digests back; next: CPPD-BASEAGE-001 between 2027-01-06 and 2027-01-15, CPPD-NJORD-001-T4 after the transfer.*
 
 *Last updated: 2026-12-23 — wave 21: v6.19.0; next: CPPD-BASEAGE-001 between 2027-01-06 and 2027-01-15.*
 
