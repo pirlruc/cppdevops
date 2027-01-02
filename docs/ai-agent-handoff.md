@@ -41,8 +41,8 @@ Contract reference: [`docs/workflows.md`](workflows.md).
 
 | Submodule / artifact | Pin |
 |----------------------|-----|
-| `docs/guardrails` | tag **1.23.0** → `dbf920f7bdf22f763221895a05be995aa1bb6bc5` |
-| `.github/scaffold` | tag **1.23.0** → `6147210a9d803e4d94833f325843cd50dc27fa9b` |
+| `docs/guardrails` | tag **1.25.3** → `766ecdc1ba800c2e387363c84f0e68f74ece227e` (`.github/submodule-pins.txt`) |
+| `.github/scaffold` | tag **1.25.4** → `dc4d338a0062671ee3e21fb945ca6c7edddd2408` |
 | commondevops `uses:` and `scripts_ref` | **v6.33.0** `f7932e71ccde0323e83423dc58a2633d8d1a6341`, one pin everywhere (CI-034). The seven `scripts/*suppression*.py` copies carry a `# Vendored from …@v6.33.0` header; re-vendor them with every pin move (`check_vendored_copies` compares them) |
 | containerdevops `uses:` | **6.27.0** `ddad4e921bbc52089d9b18ca6f1886cf6a3065ef` (image pipeline, hub description, devcontainer, registry sweep) |
 | Published images | The digests are in the "Image digests" sections of the newest GitHub Release. The scheduled rescans read them from there. Reusable defaults pin the 6.18.0 `linux/amd64` manifest (`d4648826…`), written back in v6.18.1. `cpp-security` and `cpp-infra` pin the ci-lint and ci-supply-chain digests that commondevops v6.29.0 to v6.31.0 use |
@@ -109,13 +109,17 @@ python3 .github/scaffold/scripts/issues-sync.py \
 - Docker Desktop's file sharing ignores ownership, so a local fixture run cannot show that a container as uid 1000 is refused by a checkout another uid owns. The GitHub runner's checkout is such a case. `check-fixtures.sh` opens the fixture folders when the host uid is not 1000, changing only what that uid owns: after a case, the files it wrote belong to uid 1000 and the runner may not change their mode. To reproduce real ownership, copy the files into a named Docker volume, `chown` them to another uid, and run the case there.
 - The image workflows fail DOCKER-BUILD-006 when a base digest is more than 30 days old. Any edit to `ci-cpp-image.yml` triggers that build, so refresh the bases in the same pull request.
 - `cpp-dynamic.yml` input `asan_options` defaults to `detect_leaks=1:halt_on_error=1`. Callers that link the image's libstdc++ OpenCV from a libc++ test can add `alloc_dealloc_mismatch=0`.
-- Coverage counts `include|src` and `modules/*/include|src`. If the image has gcovr but no `llvm-cov` or `gcov`, and the job is root, `check-coverage.sh` installs `llvm-18`.
+- Coverage counts `include|src` and `modules/*/include|src` with filters relative to the root. `check-coverage.sh` gates each module and the total, fails a folder that has `.cpp` files under `src` and no measured line (also a module that the build skips), and installs nothing: an image without `llvm-cov` or `gcov` fails.
+- Script and workflow rules are cases in `python3 scripts/check-script-cases.py` (`pins` and local CI). Coverage with the real gcovr is the `coverage` pair of `fixtures/`.
+- `common-threshold-drift.yml` runs `check-threshold-drift.sh` with `sh`, so it stays POSIX. A guardrails pin move can add a profile key: re-vendor `scripts/cpp.profile.thresholds.yml` in the same change.
+- A guard that needs this repository's name reads `workflow_repository` from `toJSON(job)`, never a literal owner.
+- The non-root container part of CPPD-SEC-01 is not done: the analysis jobs still run `--user root`.
 - `cpp-codeql` `vcpkg_max_concurrency` is empty by default. heimdallcv sets `1` because a traced Ceres build on `ubuntu-24.04` exited 137.
 - `cpp-release.yml` grants `attestations: write` because `common-release.yml` requests it. `cpp-infra.yml` and `cpp-security.yml` forward `secrets.checkout_token` into commondevops.
 - clang-format, cpplint, clang-tidy, cppcheck and lizard read `scripts/lint-units.sh` (`include/`, `src/`, and both under each `modules/*/`; `find` does not follow the links of a modular `include/`). An empty list fails (CI-035). heimdallcv is the first caller with module folders: on its first run with v6.16.0 it gets 19 unformatted files, 28 cpplint errors, 64 cppcheck findings and 4 lizard warnings, plus clang-tidy (not measured locally). Its issue is LINTMOD-001. clang-tidy reports on a `.tpp` only through the header that includes it, and only when `HeaderFilterRegex` matches the `.tpp` path. `lint-units.sh check-templates` reads the regex with `clang-tidy --dump-config` and fails CPP-LINT-002 otherwise. Callers whose regex ends in `\.hpp$` fail from v6.15.0 (stricter).
 - A header-only library has no compile command, so `scripts/header-tidy.sh` (the clang-tidy step when `lint-units.sh list` has no `*.cpp`) writes `build/_hdrtidy/tu/<n>.cpp` per header, configures `build/_hdrtidy` with the compiler, flags, standard, toolchain and prefix path of `build/CMakeCache.txt`, and runs clang-tidy there. It links the INTERFACE targets whose include folder is under the library root; `HDRTIDY_TARGETS` (space separated) overrides that. A header that is not self-contained fails the unit. A library whose vcpkg registry is private cannot configure offline: mjolnir and nornir only configure locally with `USE_VCPKG=false`, which takes the bundled `third_party/` snapshots.
 - `cppdevops-security.yml` `registry` runs the containerdevops sweep on ci-cpp and ci-cpp-opencv in list mode. It needs `packages: write` even to list. Never pass `delete: true` without approval.
-- `cpp-devcontainer` pins containerdevops `0be6d42`. That revision downloads the public script archive for a Dependabot pull request. The older pin skipped the checkout and hadolint never started.
+- `cpp-devcontainer` pins containerdevops 6.27.0 (`ddad4e9`), which downloads the public script archive for a Dependabot pull request.
 
 - **Wave 3 GitHub status drift:** MOBILE-MECH-001, AIREV-MECH-001, and
   DEP-MECH-001 are `done` in `docs/issues.yml`. GitHub issues
@@ -196,6 +200,7 @@ gitconfig under `RUNNER_TEMP`.
 
 ## Recent history
 
+- 2027-01-02: `feature-wave22` (local, not released): audit fixes CPPD-AUDIT22-001 and NjordLabs preparation CPPD-NJORD-001 (T1 licence open). Guardrails 1.25.3, scaffold 1.25.4.
 - 2026-12-22: **v6.18.1** writes the 6.18.0 digests back: Actions defaults `ghcr.io/pirlruc/ci-cpp@sha256:d4648826…` and the Hub and Packages tables for ci-cpp and ci-cpp-opencv. No image publish.
 - 2026-12-22: **v6.18.0** republishes ci-cpp (Debian `de979838…`/amd64 `d4648826…`, Alpine `2a18e739…`/amd64 `80103e11…`) and ci-cpp-opencv (`5d6fe1d3…`/amd64 `9b8cbe3a…`) with the ci user looked up by id. cosign verified in each publish job.
 - 2026-12-22: `feature-ci-user-by-id`: the Dockerfiles look up uid and gid 1000 in the account files instead of `id -u` (BusyBox reads the number as a name), and the structure tests count one entry each (CPPD-RESCANPARITY-001). Republishes all three images at the next tag; the bases did not change, so CPPD-BASEAGE-001 still refreshes them in its January window.
@@ -307,6 +312,8 @@ gitconfig under `RUNNER_TEMP`.
 
 - 2026-11-03: v6.4.0 published the folded images. v6.4.1 records the linux/amd64 manifests and does not republish. Debian `sha256:3f477649…`, Alpine `sha256:817f7935…`, OpenCV `sha256:5c603b88…`.
 
+*Last updated: 2027-01-02 — wave 22 audit fixes on `feature-wave22`; issues not synced; next: CPPD-BASEAGE-001 between 2027-01-06 and 2027-01-15.*
+
 *Last updated: 2026-12-23 — wave 21: v6.19.0; next: CPPD-BASEAGE-001 between 2027-01-06 and 2027-01-15.*
 
 *Last updated: 2026-12-22 — v6.16.0: module folders in every static check, harness case file.*
@@ -326,8 +333,6 @@ gitconfig under `RUNNER_TEMP`.
 *Last updated: 2026-11-20 — cpp-fuzz can install vcpkg and link a libc++ libFuzzer. The system engine is libstdc++ and cannot link ci-cpp-opencv.*
 
 *Last updated: 2026-11-21 — `cpp-registry-verify` takes `runs_on`. Public commondevops and containerdevops checkouts use `github.token`. `GUARDRAILS_READ_TOKEN` stays.*
-
-*Last updated: 2026-11-21 — `cpp-devcontainer` pins containerdevops `0be6d42` so Dependabot can hadolint.*
 
 *Last updated: 2026-11-20 — release digests pin commondevops `07912d8` and pass `scripts_ref`. The older pin checked out this repository and missed `scripts/append-release-digests.sh`.*
 

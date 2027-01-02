@@ -53,8 +53,8 @@ when it names any.
 | `abi_library` | `""` | Library file name under `lib/`, for example `libfoo.so`. Empty requires exactly one `lib/lib*.so` |
 
 `abi_check` needs a library with a previous release tag, so a first release has
-no baseline: leave it off until that tag exists. Any ABI change fails the
-check, and the report lists both SONAMEs. A deliberate break is released with
+no baseline: leave it off until that tag exists. A changed or removed symbol or
+type fails the check, added symbols pass, and the report lists both SONAMEs. A deliberate break is released with
 `abi_check` off, or with `abi_baseline_ref` pointing at the new baseline. Set
 `blocking: true` with it, because the check is advisory otherwise.
 
@@ -69,14 +69,16 @@ jobs set `packages: read` and `container.credentials`.
 
 ## `cpp-tests.yml`
 
-CMake configure/build, CTest, coverage gate (`scripts/check-coverage.sh`).
+CMake configure/build, CTest, coverage gate (`scripts/check-coverage.sh`). The
+gate applies the thresholds to each `modules/*` folder and to the whole library
+(CPP-TEST-003).
 
 | Input | Default |
 |-------|---------|
 | `library_path` | required |
 | `cmake_preset` | `ci-linux` |
 | `blocking` | `false` |
-| `run_ubuntu_compile` | `true`. The input stays so old callers validate. The job is a no-op and does not compile; `ci-cpp-ubuntu` stopped at 6.3.0 |
+| `run_ubuntu_compile` | `false`. Deprecated: the input stays so old callers validate. The job only warns and does not compile; `ci-cpp-ubuntu` stopped at 6.3.0 |
 | `property_test_label` | `""`. When set, the job fails before ctest runs unless at least one test carries this CTest label and each such test sets `RC_PARAMS` with an integer `seed=` (CPP-TEST-008, CPP-TEST-009) |
 
 ---
@@ -225,7 +227,8 @@ Private repo: `sign` is false (SC-SIGN-001 / SC-PROV-001 deviations).
 ## `cppdevops-ci.yml` (self)
 
 `push` / `pull_request` on `main` plus `workflow_dispatch`. Calls commondevops
-`common-infra-lint` and runs `scripts/check-threshold-drift.sh`. Secret-backed
+`ops-repo-ci` and runs `scripts/check-threshold-drift.sh` through
+`cpp-threshold-drift.yml`. Secret-backed
 jobs skip Dependabot (CI-024). The token-free `pins` job still runs.
 
 ## `cppdevops-security.yml` (scheduled)

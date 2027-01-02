@@ -5,6 +5,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- `check-coverage.sh` checks the thresholds for each module and for the library, fails when a folder with `.cpp` files under `src` reports no line, and fails when the image has no gcov driver. It no longer installs `llvm-18`, so a caller that still passes the `ci-cpp-opencv` 6.3.0 image must move to a current image (CPPD-AUDIT22-001-T2).
+- `cpp-tests.yml` `run_ubuntu_compile` defaults to `false`, and the job warns when a caller sets it (CPPD-DES-01). A ruleset that requires the `ubuntu-compile` check sees it skipped.
+- Every workflow starts with `permissions: {}` (CPPD-BUG-06). `cpp-devcontainer.yml` marks its unused `scripts_ref` input deprecated.
+- The `scripts_ref` guards read the repository of the workflow from the job context instead of a fixed name (CPPD-NJORD-001).
+- The self CI runs the threshold drift check through `cpp-threshold-drift.yml`.
+- Dependabot also updates the Python locks of both images and the devcontainer template image, and each ignore carries a review date.
+
+### Fixed
+
+- Coverage under a path with `+` or another regex character no longer passes with zero lines (CPPD-BUG-03).
+- `abi_check` initialises the submodules of the baseline, uploads the report only when abidiff ran, and says that added symbols pass (CPPD-BUG-04).
+- `read-thresholds.sh` drops comments and quotes and fails on an empty or non-numeric value. `check-threshold-drift.sh` runs under `sh` and compares list items (CPPD-BUG-05).
+- The vendored thresholds have `benchmark_median_tolerance_percent` from guardrails 1.25.3.
+- The vcpkg git config that holds the token is removed at the end of each job that writes it (CPPD-SEC-01).
+
 ## [6.19.0] - 2026-12-23
 
 Workflow release: no image is republished.
