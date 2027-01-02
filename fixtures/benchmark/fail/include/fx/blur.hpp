@@ -14,6 +14,10 @@ namespace fx {
 [[nodiscard]] std::vector<float> box_blur(const std::vector<float>& image, std::size_t width,
                                           std::size_t height);
 
+/// Counts the 3x3 box filter passes that box_blur makes over the image.
+/// @return The number of passes.
+[[nodiscard]] int box_blur_passes() noexcept;
+
 }  // namespace fx
 
 #endif  // FX_BLUR_HPP

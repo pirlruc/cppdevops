@@ -137,6 +137,20 @@ is not ready for this gate. Stabilise it with a fixed input and fewer
 allocations in the timed loop, or run it on a fixed runner. A wider tolerance
 is a deviation with an Epic, not an input default.
 
+**The fixture pair.** `fixtures/benchmark/` tests the steps and the script,
+not a runner, so it must give the same result on every machine (CI-067). Its
+benchmark runs a real box blur in a Google Benchmark executable built through
+the same Release step, but reports a modeled time of 2^-15 s per blur pass
+with `UseManualTime()` and `SetIterationTime()`, so the `real_time` median is
+exact: `pass` matches its record at +0.0% and `fail`, with four passes, moves
++300.0% against the 10% tolerance. `check-fixtures.sh` fails the case when the
+record is not that modeled time. The record is not committed: each case takes
+it from a run of `pass` in its own container, so its `num_cpus` is that
+runner's (18 on the local engine, 4 on `ubuntu-24.04`) and the `num_cpus`
+check runs and passes on both. A committed record would have to carry one
+machine's `num_cpus`, or drop it and skip the check. Manual time is for this
+fixture only: a caller's benchmark measures the clock.
+
 ---
 
 ## `cpp-docs.yml`

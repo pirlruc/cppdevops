@@ -115,7 +115,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
 - `common-threshold-drift.yml` runs `check-threshold-drift.sh` with `sh`, so it stays POSIX. A guardrails pin move can add a profile key: re-vendor `scripts/cpp.profile.thresholds.yml` in the same change.
 - zizmor 1.32 rejects a `uses: ./` call and actionlint 1.7.12 does not read `$/`, so self CI calls the commondevops workflow, not this repository's wrapper.
 - On the host's `default` Docker engine the `tsan` fixture pair stops with `CHECK failed: ... personality(... ADDR_NO_RANDOMIZE)`: the seccomp profile refuses the call. The other nine pairs run there (2027-01-02); GitHub runs `tsan`.
-- The `benchmark` fixture pair takes its record from a run of `pass` in the same container, then compares a second run (pass) or the four-pass blur (fail). Its pass case is the only fixture with timing noise: on this host it measured -2.8% against a 10% tolerance. A caller's record is valid only for the `runs_on` that produced it (`num_cpus` must match); take it from the `benchmark-record-*` artifact, which is kept one day. See `docs/workflows.md` (Benchmarks).
+- The `benchmark` fixture pair takes its record from a run of `pass` in the same container, then compares a second run (pass) or the four-pass blur (fail). The benchmark reports a modeled 2^-15 s per blur pass (Google Benchmark manual time), so the medians are exact and machine-independent: pass +0.0%, fail +300.0% against the 10% tolerance. Do not switch it back to the clock: a measured pass case flaked at +12.6% locally (CI-067). A caller's record is valid only for the `runs_on` that produced it (`num_cpus` must match); take it from the `benchmark-record-*` artifact, which is kept one day. See `docs/workflows.md` (Benchmarks).
 - A guard that needs this repository's name reads `workflow_repository` from `toJSON(job)`, never a literal owner.
 - The non-root container part of CPPD-SEC-01 is not done: the analysis jobs still run `--user root`.
 - `cpp-codeql` `vcpkg_max_concurrency` is empty by default. heimdallcv sets `1` because a traced Ceres build on `ubuntu-24.04` exited 137.
@@ -206,6 +206,7 @@ gitconfig under `RUNNER_TEMP`.
 
 ## Recent history
 
+- 2027-01-02: `feature-wave22`: `test(fixtures): give the benchmark pair a modeled time` makes the benchmark fixture deterministic (CPPD-TOOLS-001-T8 follow-up).
 - 2027-01-02: `feature-wave22`: commondevops v6.36.1, `upload-scans`, `run_dependabot_policy`, codeql-action 4.39.7 (CPPD-PIN-004). This replaces the failing `ops / workflow-policy` of the entry below.
 - 2027-01-02: `feature-wave22`: `fix(scripts): count module headers in the doc coverage gate` (CPPD-AUDIT22-001-T10, CPPD-BUG-02) and `feat(ci): compare benchmark medians with a record in cpp-tests` (CPPD-TOOLS-001-T8). The doc-coverage and benchmark fixture pairs join `check-fixtures.sh`, self-CI and local CI.
 - 2027-01-02: `feature-wave22` (local, not released): audit fixes CPPD-AUDIT22-001 and NjordLabs preparation CPPD-NJORD-001 (T1 licence open). Guardrails 1.25.3, scaffold 1.25.4. Local CI: `ops / workflow-policy` fails since `b012f4e`, because the scaffold sync vendored the suppression checker of commondevops v6.35.0 and the workflows pin v6.33.0; move the commondevops pin to v6.35.0 before the pull request.
@@ -320,7 +321,7 @@ gitconfig under `RUNNER_TEMP`.
 
 - 2026-11-03: v6.4.0 published the folded images. v6.4.1 records the linux/amd64 manifests and does not republish. Debian `sha256:3f477649…`, Alpine `sha256:817f7935…`, OpenCV `sha256:5c603b88…`.
 
-*Last updated: 2027-01-02 — wave 22 audit fixes, doc coverage of module headers and the benchmark gate on `feature-wave22`; commondevops v6.36.1 pinned; issues not synced; next: CPPD-BASEAGE-001 between 2027-01-06 and 2027-01-15.*
+*Last updated: 2027-01-02 — wave 22 audit fixes, doc coverage of module headers and the benchmark gate on `feature-wave22` with a deterministic fixture pair (manual time); commondevops v6.36.1 pinned; issues not synced; next: CPPD-BASEAGE-001 between 2027-01-06 and 2027-01-15.*
 
 *Last updated: 2026-12-23 — wave 21: v6.19.0; next: CPPD-BASEAGE-001 between 2027-01-06 and 2027-01-15.*
 

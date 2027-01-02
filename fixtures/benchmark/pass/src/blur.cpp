@@ -24,11 +24,19 @@ std::vector<float> blur_once(const std::vector<float>& image, std::size_t width,
     return out;
 }
 
+constexpr int kPasses = 1;
+
 }  // namespace
 
 std::vector<float> box_blur(const std::vector<float>& image, std::size_t width,
                             std::size_t height) {
-    return blur_once(image, width, height);
+    std::vector<float> out = blur_once(image, width, height);
+    for (int pass = 1; pass < kPasses; ++pass) {
+        out = blur_once(out, width, height);
+    }
+    return out;
 }
+
+int box_blur_passes() noexcept { return kPasses; }
 
 }  // namespace fx

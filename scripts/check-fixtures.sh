@@ -323,8 +323,10 @@ bench_build() {
 }
 
 # CPP-PERF-004: the cpp-tests.yml benchmark steps. The record is a run of
-# pass in the same container, the runner class of the check. pass compares a
-# second run of that build with it; fail blurs four times per iteration.
+# pass in the same container, so its num_cpus is the runner's, as the check
+# requires. pass compares a second run of that build with it; fail blurs four
+# times per iteration. The benchmark reports a modeled time per pass (manual
+# time), so the medians are exact: 2^-15 s for pass, four times that for fail.
 case_benchmark() {
 	checks=/work/fixtures/benchmark/build-check
 	mkdir -p "${checks}"
@@ -335,6 +337,12 @@ case_benchmark() {
 	step build-bench/fx_blur_bench --benchmark_repetitions=10 \
 		--benchmark_report_aggregates_only=true \
 		"--benchmark_out=${record}" --benchmark_out_format=json
+	# A record that is not the modeled time means the clock came back, and
+	# with it the noise that the fixture must not depend on.
+	step python3 -c 'import json, sys
+medians = [b["real_time"] for b in json.load(open(sys.argv[1]))["benchmarks"]
+           if b.get("aggregate_name") == "median"]
+sys.exit(medians != [1e9 / 32768])' "${record}"
 	if [ "$1" = fail ]; then
 		bench_build fail
 	fi
@@ -347,7 +355,7 @@ case_benchmark() {
 		--write-record "${checks}/record-of-run-$1.json" \
 		--run build-bench/fx_blur_bench
 	grep -E '^(tolerance|benchmark)' "${LOG}"
-	verdict "CPP-PERF-004: BM_BoxBlur moved"
+	verdict "CPP-PERF-004: BM_BoxBlur/manual_time moved"
 }
 
 in_container() {

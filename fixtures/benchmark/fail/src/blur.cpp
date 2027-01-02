@@ -24,16 +24,20 @@ std::vector<float> blur_once(const std::vector<float>& image, std::size_t width,
     return out;
 }
 
+// The regression: four passes of the blur where the record has one.
+constexpr int kPasses = 4;
+
 }  // namespace
 
 std::vector<float> box_blur(const std::vector<float>& image, std::size_t width,
                             std::size_t height) {
-    // The regression: four passes of the blur where the record has one.
     std::vector<float> out = blur_once(image, width, height);
-    for (int pass = 1; pass < 4; ++pass) {
+    for (int pass = 1; pass < kPasses; ++pass) {
         out = blur_once(out, width, height);
     }
     return out;
 }
+
+int box_blur_passes() noexcept { return kPasses; }
 
 }  // namespace fx

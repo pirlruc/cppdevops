@@ -1,6 +1,7 @@
-# Google Benchmark fixture (CPP-PERF-004). The benchmark times a box blur.
-# fail blurs four times where pass blurs once, under the same benchmark name,
-# so its median moves far past the tolerance of the record that pass makes.
+# Google Benchmark fixture (CPP-PERF-004). The benchmark runs a box blur and
+# reports a modeled time per blur pass (manual time), so its median does not
+# depend on the machine. fail blurs four times where pass blurs once, under
+# the same benchmark name, so its median moves +300% from the record of pass.
 cmake_minimum_required(VERSION 3.25)
 project(fx_benchmark VERSION 1.0.0 LANGUAGES CXX)
 
