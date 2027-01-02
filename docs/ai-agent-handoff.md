@@ -6,7 +6,7 @@
 |-------|-------|
 | **Folder** | cppdevops |
 | **Remote** | <https://github.com/pirlruc/cppdevops> |
-| **Branch** | `main`. Published tip is **v6.19.0** after this release. Guardrails 1.23.0, scaffold 1.23.0. The other pins are in the table below. `ci-cpp-image.yml` calls `container-image-pipeline` once per image name. v6.11.1 wrote back the 6.11.0 digests and turned on `verify_signature` on every rescan (CPPD-WAVE6-001-T3 closes after one green dispatch of `cppdevops-security.yml`). Hub updates `ci-cpp` and `ci-cpp-opencv` only. |
+| **Branch** | `main`. Published tip is **v6.20.0** (PR #296, 2027-01-02); its `ci-cpp` digests follow in a write-back. Guardrails 1.25.3, scaffold 1.25.4. The other pins are in the table below. `ci-cpp-image.yml` calls `container-image-pipeline` once per image name. v6.11.1 wrote back the 6.11.0 digests and turned on `verify_signature` on every rescan (CPPD-WAVE6-001-T3 closes after one green dispatch of `cppdevops-security.yml`). Hub updates `ci-cpp` and `ci-cpp-opencv` only. |
 | **Role** | Reusable GitHub Actions workflows + C++ library bootstrap templates/scripts + `ci-cpp` image |
 | **Type** | CI infrastructure (not a C++ library) |
 
@@ -322,7 +322,7 @@ gitconfig under `RUNNER_TEMP`.
 
 - 2026-11-03: v6.4.0 published the folded images. v6.4.1 records the linux/amd64 manifests and does not republish. Debian `sha256:3f477649…`, Alpine `sha256:817f7935…`, OpenCV `sha256:5c603b88…`.
 
-*Last updated: 2027-01-02 — curl apt pins of both Debian-family images refreshed on `feature-wave22` (CPPD-APTPIN-001 filed, not synced); wave 22 audit fixes, doc coverage of module headers and the benchmark gate on `feature-wave22` with a deterministic fixture pair (manual time); commondevops v6.36.1 pinned; issues not synced; next: CPPD-BASEAGE-001 between 2027-01-06 and 2027-01-15.*
+*Last updated: 2027-01-02 — release v6.20.0 (PR #296): wave 22 audit fixes (CPPD-AUDIT22-001), the NjordLabs preparation (CPPD-NJORD-001 T1–T3), commondevops v6.36.1 and containerdevops 6.28.0 with the scan upload (CPPD-PIN-004), the curl apt pins (CPPD-APTPIN-001 filed); next: the ci-cpp digest write-back, CPPD-BASEAGE-001 between 2027-01-06 and 2027-01-15, CPPD-NJORD-001-T4 after the transfer.*
 
 *Last updated: 2026-12-23 — wave 21: v6.19.0; next: CPPD-BASEAGE-001 between 2027-01-06 and 2027-01-15.*
 

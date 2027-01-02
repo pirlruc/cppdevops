@@ -2329,7 +2329,7 @@ milestones:
           verification:
             - The retention check of ops-repo-ci passes
     - id: CPPD-AUDIT22-001
-      status: open
+      status: done
       title: Fix the verified findings of the 2026-12-27 audit
       decision: >-
         In the context of reusable C++ workflows and their scripts, facing gates
