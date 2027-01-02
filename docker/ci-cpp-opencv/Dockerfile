@@ -38,7 +38,7 @@ RUN apt-get update \
       ca-certificates=20261130ubuntu0.24.04.1 \
       clang=1:18.0-59~exp2 \
       cmake=3.28.3-1build7 \
-      curl=8.5.0-2ubuntu10.17 \
+      curl=8.5.0-2ubuntu10.18 \
       git=1:2.43.0-1ubuntu7.5 \
       gzip=1.12-1ubuntu3.2 \
       libc++-dev=1:18.0-59~exp2 \
