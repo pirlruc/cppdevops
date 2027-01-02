@@ -10,17 +10,32 @@ Usage: python3 scripts/check-script-cases.py [unittest arguments]
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import ModuleType
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
+
+
+def load(name: str) -> ModuleType:
+    """Import a module of scripts/ by its file, without changing sys.path."""
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+doc_coverage_headers = load("doc_coverage_headers")
 WORKFLOWS = ROOT / ".github" / "workflows"
 GIT_ENV = {
     "GIT_AUTHOR_NAME": "t",
@@ -247,6 +262,48 @@ class Coverage(TempCase):
         result = self.coverage([("src/a.cpp", 10, 10)], ["src/a.cpp"], driver=False)
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn("gcov", result.stderr)
+
+
+class DocCoverageHeaders(TempCase):
+    """CPPD-BUG-02: the doc coverage gate reads the folders of lint-units.sh.
+
+    The counting itself needs libclang; the doc-coverage pair of fixtures/
+    runs it in the ci-cpp image.
+    """
+
+    def headers(self) -> list[str]:
+        roots = doc_coverage_headers.include_roots(self.tmp.resolve(), None)
+        found = doc_coverage_headers.all_public_headers(roots)
+        return [path.relative_to(self.tmp.resolve()).as_posix() for path in found]
+
+    def test_module_headers_without_an_include_folder(self) -> None:
+        write(self.tmp / "modules/a/include/a/a.hpp", "")
+        write(self.tmp / "modules/b/include/b/b.hpp", "")
+        write(self.tmp / "modules/b/src/b.hpp", "")
+        self.assertEqual(self.headers(), ["modules/a/include/a/a.hpp", "modules/b/include/b/b.hpp"])
+
+    def test_include_and_module_headers(self) -> None:
+        write(self.tmp / "include/x/top.hpp", "")
+        write(self.tmp / "modules/m/include/m/m.hpp", "")
+        self.assertEqual(self.headers(), ["include/x/top.hpp", "modules/m/include/m/m.hpp"])
+
+    def test_linked_module_header_is_listed_once_under_include(self) -> None:
+        write(self.tmp / "modules/m/include/m/m.hpp", "")
+        (self.tmp / "include").mkdir()
+        (self.tmp / "include/m").symlink_to("../modules/m/include/m")
+        self.assertEqual(self.headers(), ["include/m/m.hpp"])
+
+    def test_detail_headers_are_private(self) -> None:
+        write(self.tmp / "modules/m/include/m/m.hpp", "")
+        write(self.tmp / "modules/m/include/m/detail/d.hpp", "")
+        self.assertEqual(self.headers(), ["modules/m/include/m/m.hpp"])
+        roots = doc_coverage_headers.include_roots(self.tmp.resolve(), None)
+        detail = str(self.tmp.resolve() / "modules/m/include/m/detail/d.hpp")
+        self.assertIsNone(doc_coverage_headers.public_header(detail, roots))
+
+    def test_no_header_is_an_empty_list(self) -> None:
+        write(self.tmp / "src/a.cpp", "")
+        self.assertEqual(self.headers(), [])
 
 
 class AbiSteps(TempCase):

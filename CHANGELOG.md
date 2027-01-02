@@ -16,6 +16,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- Doc coverage (`cpp-docs.yml`) reads the headers under each `modules/*/include/` as well as `include/`, and lists every undocumented entity. A modular library whose module headers were not linked from `include/` now has them counted, so its coverage can drop; one with no `include/` no longer fails with `no public headers` (CPPD-BUG-02).
 - Coverage under a path with `+` or another regex character no longer passes with zero lines (CPPD-BUG-03).
 - `abi_check` initialises the submodules of the baseline, uploads the report only when abidiff ran, and says that added symbols pass (CPPD-BUG-04).
 - `read-thresholds.sh` drops comments and quotes and fails on an empty or non-numeric value. `check-threshold-drift.sh` runs under `sh` and compares list items (CPPD-BUG-05).

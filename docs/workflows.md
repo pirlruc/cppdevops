@@ -88,6 +88,14 @@ gate applies the thresholds to each `modules/*` folder and to the whole library
 Doxygen HTML, plus Clang AST coverage via `scripts/check-doc-coverage.sh` (reads `doc_coverage`
 from vendored thresholds; does not mutate the tracked Doxyfile).
 
+The coverage reads the public headers under `include/` and under each
+`modules/*/include/`, the folders of `lint-units.sh` (CPPD-BUG-02). A header
+that `include/` links to is read once. Each entity counts once, and it is
+documented when any of its declarations is, so an uncommented forward
+declaration or a reopened namespace does not hide the documented definition.
+The log lists each undocumented entity with the header and line of its
+definition.
+
 | Input | Default |
 |-------|---------|
 | `library_path` | required |

@@ -43,7 +43,8 @@ cases:
   cpp-codeql:
     why: No fixture has a CodeQL finding yet. The self-CI codeql job runs the analysis on every pull request.
   cpp-docs:
-    why: No documentation fixture pair yet. The doc coverage script has its own tests in the self-CI.
+    why: The doc-coverage pair of fixtures/ runs the coverage script in the ci-cpp image in the self-CI.
+      No fixture has a Doxygen configuration for the rest of the reusable yet.
   cpp-fuzz:
     why: No fuzz target fixture yet. run_fuzz is off by default for callers.
   cpp-infra:

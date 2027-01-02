@@ -3,7 +3,7 @@
 #
 # Usage: sh scripts/check-fixtures.sh --image IMAGE [tool...]
 #   tool: tsan include-cleaner lint-units lint-modules header-only rapidcheck abi coverage
-#         (default: all eight)
+#         doc-coverage (default: all nine)
 #
 # A pass case must exit 0. A fail case must fail for its one known
 # reason: the check exits non-zero and prints that tool's finding. A
@@ -18,7 +18,7 @@
 # Build output goes under fixtures/**/build*/, which .gitignore covers.
 set -eu
 
-ALL_TOOLS="tsan include-cleaner lint-units lint-modules header-only rapidcheck abi coverage"
+ALL_TOOLS="tsan include-cleaner lint-units lint-modules header-only rapidcheck abi coverage doc-coverage"
 CLANG_DOC_FLAGS="-Wdocumentation -Wdocumentation-unknown-command -Werror=documentation -Werror=documentation-unknown-command"
 
 usage() {
@@ -290,6 +290,23 @@ case_coverage() {
 	verdict "FAIL: modules/b "
 }
 
+# CPP-DOC-001: check-doc-coverage.sh on a library with headers in include/
+# and in a modules/*/include that no include/ entry links to. Both cases
+# forward-declare the classes and reopen the namespace without a comment
+# before the documented definitions. fail leaves the Gadget definition
+# undocumented, and only Gadget may be reported.
+case_doc_coverage() {
+	cd "/work/fixtures/doc-coverage/$1"
+	fresh_build_dir build
+	measure bash /work/scripts/check-doc-coverage.sh .
+	cat "${LOG}"
+	if grep -qE '^undocumented: fx(::Widget)?( |$)' "${LOG}"; then
+		result "check-doc-coverage.sh counted a documented declaration as undocumented"
+		exit 2
+	fi
+	verdict "undocumented: fx::Gadget "
+}
+
 in_container() {
 	tool="$1"
 	kase="$2"
@@ -302,6 +319,7 @@ in_container() {
 	rapidcheck) case_rapidcheck "${kase}" ;;
 	abi) case_abi "${kase}" ;;
 	coverage) case_coverage "${kase}" ;;
+	doc-coverage) case_doc_coverage "${kase}" ;;
 	*)
 		result "unknown tool ${tool}"
 		exit 2
@@ -328,7 +346,7 @@ while [ $# -gt 0 ]; do
 		shift 2
 		;;
 	-h | --help) usage ;;
-	tsan | include-cleaner | lint-units | lint-modules | header-only | rapidcheck | abi | coverage)
+	tsan | include-cleaner | lint-units | lint-modules | header-only | rapidcheck | abi | coverage | doc-coverage)
 		tools="${tools} $1"
 		shift
 		;;

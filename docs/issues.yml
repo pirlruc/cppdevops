@@ -2342,11 +2342,13 @@ milestones:
       acceptance_criteria:
       - python3 scripts/check-script-cases.py passes
       - The coverage pair of fixtures/ gives its known results in the ci-cpp image
+      - The doc-coverage pair of fixtures/ gives its known results in the ci-cpp image
       - sh scripts/check-ci-local.sh passes
       guardrail_refs:
       - CI-035
       - CI-025
       - CPP-TEST-003
+      - CPP-DOC-001
       - SC-DEP-004
       tasks:
       - id: CPPD-AUDIT22-001-T1
@@ -2460,6 +2462,22 @@ milestones:
         - SC-DEP-001
         - SC-DEP-003
         - SC-DEP-005
+      - id: CPPD-AUDIT22-001-T10
+        status: done
+        title: "CPPD-BUG-02: Doc coverage reads the module headers"
+        instructions:
+          files:
+          - scripts/check-doc-coverage.py
+          - scripts/doc_coverage_headers.py
+          - scripts/check-fixtures.sh
+          - fixtures/doc-coverage/
+        verification:
+        - "Before the fix the doc-coverage pass case measured 3/4, because the module headers were not read"
+        - "The doc-coverage pass case measures 6/6 and the fail case reports only fx::Gadget"
+        - "python3 scripts/check-script-cases.py passes"
+        guardrail_refs:
+        - CPP-DOC-001
+        - CI-035
     - id: CPPD-NJORD-001
       status: open
       title: Prepare the move to NjordLabs
