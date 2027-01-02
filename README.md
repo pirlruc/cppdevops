@@ -1,5 +1,7 @@
 # cppdevops
 
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
 Reusable GitHub Actions CI and toolchain image for pirlruc C++ libraries.
 
 Workflows are `workflow_call`. The toolchain image is `ci-cpp`. Library
@@ -123,3 +125,7 @@ Deviations: [`docs/guardrail-deviations.yml`](docs/guardrail-deviations.yml) onl
 
 Changes to reusable workflow bodies affect all libraries — submit as a separate
 reviewable changeset.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
