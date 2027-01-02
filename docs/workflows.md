@@ -60,7 +60,7 @@ type fails the check, added symbols pass, and the report lists both SONAMEs. A d
 
 Numeric gates (CCN, coverage) come from `scripts/cpp.profile.thresholds.yml`
 (CI-021/022). Job runs in
-`container: ghcr.io/pirlruc/ci-cpp@sha256:d46488262b44a9b14b233c25c408a8f54c1a5c7aa26cc3f12472d7c6807c0571`
+`container: ghcr.io/pirlruc/ci-cpp@sha256:39bc0f3b22c7c8fc36f81b16d9e1b5bce2a45e42db9eb4ea7ed38b27ec5e8b78`
 (same digest on `cpp-tests`, `cpp-docs`, `cpp-dynamic`, `cpp-codeql`,
 `cpp-fuzz`, and the published rescan). The package is private, so those
 jobs set `packages: read` and `container.credentials`.
@@ -322,7 +322,7 @@ only from `main`. Behind Cloudflare Access it needs the secrets
 Weekly Wednesday 06:17 UTC (staggered vs commondevops Mon / containerdevops Tue)
 plus `workflow_dispatch`. Secrets/SAST + supply-chain via commondevops; published
 `ci-cpp` rescan via containerdevops at the same digest as reusable workflow
-`container:` pins (`ghcr.io/pirlruc/ci-cpp@sha256:d4648826…`, not `:latest`).
+`container:` pins (`ghcr.io/pirlruc/ci-cpp@sha256:39bc0f3b…`, not `:latest`).
 `upload-scans` sends the secrets, SAST, supply-chain and rescan reports to
 DefectDojo under the same conditions as in the CI. The image builds of
 `ci-cpp-image.yml` upload nothing; the rescans cover the published images.

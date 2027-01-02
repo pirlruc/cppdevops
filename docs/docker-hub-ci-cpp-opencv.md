@@ -27,8 +27,10 @@ Metrix++. The 6.3.0 digest does not have those tools.
 
 | Tag | Digest |
 |-----|--------|
-| `6.18.0` / `latest` | `sha256:5d6fe1d356044f680f49751d06f656aa0bb518bf725ea0ff32cf8f031aa1a613` (tag index) |
-| `6.18.0` `linux/amd64` (Actions) | `sha256:9b8cbe3a58662d3bf302d2659f2db3784ba0f3773082a2744685e98d3c23448d` |
+| `6.20.0` / `latest` | `sha256:f59573bf023ac5906ac27fd0329c7b2c66f0b0326e44d33aba2c616392d71a9e` (tag index) |
+| `6.20.0` `linux/amd64` (Actions) | `sha256:d9d4ea5288a879a7f09e873aba8b9784c0ce536f72cd3d634d55ed6c9cebc0d3` |
+| `6.18.0` | Previous image. `sha256:5d6fe1d356044f680f49751d06f656aa0bb518bf725ea0ff32cf8f031aa1a613` (tag index) |
+| `6.18.0` `linux/amd64` | `sha256:9b8cbe3a58662d3bf302d2659f2db3784ba0f3773082a2744685e98d3c23448d` |
 | `6.11.0` | Previous image. `sha256:ae84330092cfd9f2b1195a42243c29dc025897458087a0225621f76915da19f4` (tag index) |
 | `6.11.0` `linux/amd64` | `sha256:3510716bbadc7819be25f72a46558ae3e0f01ea85d5947558652f31539e13171` |
 | `6.10.0` | Previous image. `sha256:7a2b50c45bed41a4c69ad6daf8d32de82c3a6425a83ad8458954160898ae98e8` (tag index) |
@@ -50,8 +52,8 @@ Prefer a digest in production. Pin the `linux/amd64` image manifest. A tag
 index is not a pullable Actions `container:`.
 
 ```bash
-docker pull pirlruc/ci-cpp-opencv:6.18.0
-docker pull pirlruc/ci-cpp-opencv@sha256:9b8cbe3a58662d3bf302d2659f2db3784ba0f3773082a2744685e98d3c23448d
+docker pull pirlruc/ci-cpp-opencv:6.20.0
+docker pull pirlruc/ci-cpp-opencv@sha256:d9d4ea5288a879a7f09e873aba8b9784c0ce536f72cd3d634d55ed6c9cebc0d3
 ```
 
 ## What is inside

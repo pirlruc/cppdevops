@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.20.1] - 2027-01-02
+
+Workflow release: no image is republished.
+
+### Changed
+
+- The reusable workflows default to the ci-cpp 6.20.0 `linux/amd64` manifest (`sha256:39bc0f3b22c7c8fc36f81b16d9e1b5bce2a45e42db9eb4ea7ed38b27ec5e8b78`). The Hub and Packages pages list the 6.20.0 digests of ci-cpp and ci-cpp-opencv.
+
 ## [6.20.0] - 2027-01-02
 
 ### Added
