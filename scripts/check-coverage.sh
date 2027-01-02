@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Coverage gate: compare gcovr/llvm-cov summary against guardrails thresholds.
+# Coverage gate: compare gcovr/llvm-cov summary against guardrails thresholds,
+# for the library and for each module (CPP-TEST-003).
 set -euo pipefail
 
 LIB="${1:?library path}"
@@ -33,27 +34,17 @@ if [[ ! -d "${BUILD_DIR}" ]]; then
 	exit 1
 fi
 
-# Prefer gcovr JSON summary when available. Clang builds need llvm-cov as the gcov driver.
-# ci-cpp-opencv 6.3.0 has gcovr but not llvm-cov. The tests job runs as root, so
-# install llvm-18 when the driver is missing. Later images ship the symlink.
+# Clang builds need llvm-cov as the gcov driver. The ci-cpp and ci-cpp-opencv
+# images carry it; this script installs nothing and fails without a driver.
 REPORT="${BUILD_DIR}/coverage.json"
-if ! command -v llvm-cov >/dev/null 2>&1 && ! command -v llvm-cov-18 >/dev/null 2>&1 && ! command -v gcov >/dev/null 2>&1; then
-	if [[ "$(id -u)" -eq 0 ]] && command -v apt-get >/dev/null 2>&1; then
-		export DEBIAN_FRONTEND=noninteractive
-		apt-get update
-		apt-get install -y --no-install-recommends llvm-18
-		if [[ -x /usr/bin/llvm-cov-18 ]]; then
-			ln -sfn /usr/bin/llvm-cov-18 /usr/local/bin/llvm-cov
-		elif [[ -x /usr/lib/llvm-18/bin/llvm-cov ]]; then
-			ln -sfn /usr/lib/llvm-18/bin/llvm-cov /usr/local/bin/llvm-cov
-		fi
-	fi
-fi
 GCOV_ARGS=()
 if command -v llvm-cov >/dev/null 2>&1; then
 	GCOV_ARGS=(--gcov-executable "llvm-cov gcov")
 elif command -v llvm-cov-18 >/dev/null 2>&1; then
 	GCOV_ARGS=(--gcov-executable "llvm-cov-18 gcov")
+elif ! command -v gcov >/dev/null 2>&1; then
+	echo "error: no gcov driver (llvm-cov, llvm-cov-18 or gcov) on PATH; use a current ci-cpp image (CI-035)" >&2
+	exit 1
 fi
 
 if ! command -v gcovr >/dev/null 2>&1; then
@@ -61,12 +52,14 @@ if ! command -v gcovr >/dev/null 2>&1; then
 	exit 1
 fi
 
-# Flat libraries live under include/ and src/. Module libraries live under modules/*/include and modules/*/src.
+# Flat libraries live under include/ and src/. Module libraries live under
+# modules/*/include and modules/*/src. The filters are relative to the root, so
+# a path with regex characters, such as "+", cannot filter out every file.
 if ! gcovr --root "${ROOT}" \
-	--filter "${ROOT}/(include|src)/" \
-	--filter "${ROOT}/modules/.*/(include|src)/" \
+	--filter '^(include|src)/' \
+	--filter '^modules/[^/]+/(include|src)/' \
 	--json-summary "${REPORT}" \
-	--exclude '.*/(test|external|build)/.*' \
+	--exclude '^(.*/)?(test|external|build)/' \
 	${GCOV_ARGS[@]+"${GCOV_ARGS[@]}"} \
 	"${BUILD_DIR}"; then
 	echo "error: gcovr failed to produce ${REPORT}" >&2
@@ -78,69 +71,75 @@ if [[ ! -f "${REPORT}" ]]; then
 	exit 1
 fi
 
-python3 - "${REPORT}" "${STMT_MIN}" "${BRANCH_MIN}" <<'PY'
-import json, sys
+python3 - "${REPORT}" "${STMT_MIN}" "${BRANCH_MIN}" "${ROOT}" <<'PY'
+import json, os, sys
+from pathlib import Path
+
 path, stmt_min, branch_min = sys.argv[1], float(sys.argv[2]), float(sys.argv[3])
+root = Path(sys.argv[4]).resolve()
 data = json.load(open(path))
-
-def first(*vals):
-    for v in vals:
-        if v is not None:
-            return v
-    return None
-
-# gcovr json-summary shapes vary; support common keys (0.0 is a valid value)
-stmt = first(
-    data.get("line_percent"),
-    (data.get("lines") or {}).get("percent") if isinstance(data.get("lines"), dict) else None,
-    data.get("statement_coverage"),
-)
-branch = first(
-    data.get("branch_percent"),
-    (data.get("branches") or {}).get("percent") if isinstance(data.get("branches"), dict) else None,
-    data.get("branch_coverage"),
-)
-lines_total = first(
-    data.get("line_total"),
-    data.get("lines_total"),
-    (data.get("lines") or {}).get("count") if isinstance(data.get("lines"), dict) else None,
-    (data.get("lines") or {}).get("total") if isinstance(data.get("lines"), dict) else None,
-)
-branch_total = first(
-    data.get("branch_total"),
-    data.get("branches_total"),
-    (data.get("branches") or {}).get("count") if isinstance(data.get("branches"), dict) else None,
-    (data.get("branches") or {}).get("total") if isinstance(data.get("branches"), dict) else None,
-)
-
-# Header-only / compile-time libraries may have zero instrumentable lines.
-# Treat "nothing to cover" as a pass (CPP-TEST-003 for pure metaprogramming).
-if lines_total is not None and float(lines_total) == 0:
-    print("coverage: zero instrumentable lines in include|src — pass (header-only / compile-time library)")
-    sys.exit(0)
-
-if stmt is None:
-    print(f"error: could not parse statement coverage from {path}", file=sys.stderr)
+files = data.get("files")
+if not isinstance(files, list):
+    print(f"error: could not parse the files of {path}", file=sys.stderr)
     sys.exit(1)
 
-stmt = float(stmt)
-if branch is None:
-    print(
-        f"error: could not parse branch coverage from {path} "
-        "(will not substitute statement %)",
-        file=sys.stderr,
-    )
-    sys.exit(1)
-branch_v = float(branch)
-print(f"coverage statement={stmt}% (min {stmt_min}) branch={branch_v}% (min {branch_min})")
+
+def group_of(name):
+    """modules/<m> for a module file, "." for the top-level include and src."""
+    real = Path(os.path.relpath((root / name).resolve(), root)).parts
+    return "/".join(real[:2]) if len(real) > 2 and real[0] == "modules" else "."
+
+
+# A folder with compiled sources must report lines: none means that the filters
+# or the build missed them, not that there is nothing to cover.
+def has_sources(folder):
+    return any(p.suffix in (".cpp", ".cc", ".cxx") for p in folder.glob("src/**/*"))
+
+
+groups = {}
+for folder in [root, *sorted(root.glob("modules/*"))]:
+    if has_sources(folder):
+        groups["." if folder == root else f"modules/{folder.name}"] = []
+for entry in files:
+    groups.setdefault(group_of(entry["filename"]), []).append(entry)
+
+
+def total(entries, key):
+    return sum(int(e[key]) for e in entries)
+
+
 ok = True
-if stmt < stmt_min:
-    print(f"FAIL: statement coverage {stmt} < {stmt_min}", file=sys.stderr)
-    ok = False
-if branch_total is not None and float(branch_total) == 0:
-    print("coverage: zero instrumentable branches — skipping branch threshold")
-elif branch_v < branch_min:
-    print(f"FAIL: branch coverage {branch_v} < {branch_min}", file=sys.stderr)
-    ok = False
+
+
+def check(label, entries, sources):
+    global ok
+    lines = total(entries, "line_total")
+    if lines == 0:
+        if sources:
+            print(f"FAIL: {label} has .cpp files under src and no measured line", file=sys.stderr)
+            ok = False
+        else:
+            print(f"coverage {label} has zero instrumentable lines (header-only / compile-time)")
+        return
+    stmt = 100.0 * total(entries, "line_covered") / lines
+    branches = total(entries, "branch_total")
+    branch = 100.0 * total(entries, "branch_covered") / branches if branches else None
+    shown = "none" if branch is None else f"{branch:.1f}%"
+    print(f"coverage {label} statement={stmt:.1f}% (min {stmt_min}) branch={shown} (min {branch_min})")
+    if stmt < stmt_min:
+        print(f"FAIL: {label} statement coverage {stmt:.1f} < {stmt_min}", file=sys.stderr)
+        ok = False
+    if branch is not None and branch < branch_min:
+        print(f"FAIL: {label} branch coverage {branch:.1f} < {branch_min}", file=sys.stderr)
+        ok = False
+
+
+modules = sorted(g for g in groups if g != ".")
+for name in modules:
+    check(name, groups[name], has_sources(root / name))
+if "." in groups and modules:
+    check("include|src", groups["."], has_sources(root))
+any_sources = any(has_sources(f) for f in [root, *root.glob("modules/*")])
+check("total", files, any_sources)
 sys.exit(0 if ok else 1)
 PY

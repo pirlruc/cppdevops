@@ -2,7 +2,8 @@
 # Run each fixtures/<tool> pass and fail case inside a ci-cpp image.
 #
 # Usage: sh scripts/check-fixtures.sh --image IMAGE [tool...]
-#   tool: tsan include-cleaner lint-units lint-modules header-only rapidcheck abi (default: all seven)
+#   tool: tsan include-cleaner lint-units lint-modules header-only rapidcheck abi coverage
+#         (default: all eight)
 #
 # A pass case must exit 0. A fail case must fail for its one known
 # reason: the check exits non-zero and prints that tool's finding. A
@@ -17,7 +18,7 @@
 # Build output goes under fixtures/**/build*/, which .gitignore covers.
 set -eu
 
-ALL_TOOLS="tsan include-cleaner lint-units lint-modules header-only rapidcheck abi"
+ALL_TOOLS="tsan include-cleaner lint-units lint-modules header-only rapidcheck abi coverage"
 CLANG_DOC_FLAGS="-Wdocumentation -Wdocumentation-unknown-command -Werror=documentation -Werror=documentation-unknown-command"
 
 usage() {
@@ -264,6 +265,31 @@ case_abi() {
 	verdict "abi-result: ABI break"
 }
 
+# CPP-TEST-003: check-coverage.sh on a two-module library. The copy sits
+# under a path with "+", which a filter built from the path cannot match.
+case_coverage() {
+	lib="/tmp/c++-lib"
+	rm -rf "${lib}"
+	mkdir -p "${lib}"
+	cp -R "/work/fixtures/coverage/$1/modules" "/work/fixtures/coverage/$1/test" "${lib}/"
+	mkdir -p "${lib}/build"
+	LOG="${lib}/build/check.log"
+	: >"${LOG}"
+	cd "${lib}/build"
+	for src in ../modules/a/src/a.cpp ../modules/b/src/b.cpp ../test/main.cpp; do
+		step clang++ --coverage -O0 -c "${lib}/${src#../}"
+	done
+	step clang++ --coverage a.o b.o main.o -o fx
+	step ./fx
+	measure bash /work/scripts/check-coverage.sh "${lib}"
+	cat "${LOG}"
+	if [ "${MEASURED}" -eq 0 ] && ! grep -qF "coverage modules/b " "${LOG}"; then
+		result "check-coverage.sh passed without measuring module b"
+		exit 2
+	fi
+	verdict "FAIL: modules/b "
+}
+
 in_container() {
 	tool="$1"
 	kase="$2"
@@ -275,6 +301,7 @@ in_container() {
 	header-only) case_header_only "${kase}" ;;
 	rapidcheck) case_rapidcheck "${kase}" ;;
 	abi) case_abi "${kase}" ;;
+	coverage) case_coverage "${kase}" ;;
 	*)
 		result "unknown tool ${tool}"
 		exit 2
@@ -301,7 +328,7 @@ while [ $# -gt 0 ]; do
 		shift 2
 		;;
 	-h | --help) usage ;;
-	tsan | include-cleaner | lint-units | lint-modules | header-only | rapidcheck | abi)
+	tsan | include-cleaner | lint-units | lint-modules | header-only | rapidcheck | abi | coverage)
 		tools="${tools} $1"
 		shift
 		;;
