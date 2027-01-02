@@ -109,6 +109,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
 - `apt-get download` writes to the working directory. The ci-cpp RUN that downloads `.deb` files runs under `WORKDIR /tmp`, and the structure test fails on a `.deb` left near `/`.
 - Docker Desktop's file sharing ignores ownership, so a local fixture run cannot show that a container as uid 1000 is refused by a checkout another uid owns. The GitHub runner's checkout is such a case. `check-fixtures.sh` opens the fixture folders when the host uid is not 1000, changing only what that uid owns: after a case, the files it wrote belong to uid 1000 and the runner may not change their mode. To reproduce real ownership, copy the files into a named Docker volume, `chown` them to another uid, and run the case there.
 - The image workflows fail DOCKER-BUILD-006 when a base digest is more than 30 days old. Any edit to `ci-cpp-image.yml` triggers that build, so refresh the bases in the same pull request.
+- An exact apt pin breaks the image build when the archive drops the version (Ubuntu keeps only the newest update) or publishes a newer library that the pinned package does not accept (the DHI repository keeps old `curl` but installs the newest `libcurl4t64`). The code does not change, so only a build or `apt-get install -s` in the pinned base shows it; `apt-cache madison` alone misses the second case. Move only the failing pins. `scripts/refresh-apt-pins.sh` moves every pin and the ubuntu base digest and does not read `apt-pins.txt` (CPPD-APTPIN-001).
 - `cpp-dynamic.yml` input `asan_options` defaults to `detect_leaks=1:halt_on_error=1`. Callers that link the image's libstdc++ OpenCV from a libc++ test can add `alloc_dealloc_mismatch=0`.
 - Coverage counts `include|src` and `modules/*/include|src` with filters relative to the root. `check-coverage.sh` gates each module and the total, fails a folder that has `.cpp` files under `src` and no measured line (also a module that the build skips), and installs nothing: an image without `llvm-cov` or `gcov` fails.
 - Script and workflow rules are cases in `python3 scripts/check-script-cases.py` (`pins` and local CI). Coverage with the real gcovr is the `coverage` pair of `fixtures/`.
@@ -321,7 +322,7 @@ gitconfig under `RUNNER_TEMP`.
 
 - 2026-11-03: v6.4.0 published the folded images. v6.4.1 records the linux/amd64 manifests and does not republish. Debian `sha256:3f477649…`, Alpine `sha256:817f7935…`, OpenCV `sha256:5c603b88…`.
 
-*Last updated: 2027-01-02 — wave 22 audit fixes, doc coverage of module headers and the benchmark gate on `feature-wave22` with a deterministic fixture pair (manual time); commondevops v6.36.1 pinned; issues not synced; next: CPPD-BASEAGE-001 between 2027-01-06 and 2027-01-15.*
+*Last updated: 2027-01-02 — curl apt pins of both Debian-family images refreshed on `feature-wave22` (CPPD-APTPIN-001 filed, not synced); wave 22 audit fixes, doc coverage of module headers and the benchmark gate on `feature-wave22` with a deterministic fixture pair (manual time); commondevops v6.36.1 pinned; issues not synced; next: CPPD-BASEAGE-001 between 2027-01-06 and 2027-01-15.*
 
 *Last updated: 2026-12-23 — wave 21: v6.19.0; next: CPPD-BASEAGE-001 between 2027-01-06 and 2027-01-15.*
 

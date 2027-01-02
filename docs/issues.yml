@@ -2567,3 +2567,41 @@ milestones:
         guardrail_refs:
         - CI-034
         - CI-071
+    - id: CPPD-APTPIN-001
+      status: open
+      title: Find an apt pin that no longer installs before a build needs it
+      decision: >-
+        In the context of images that pin apt packages by exact version, facing
+        archives that drop or supersede a pinned version while the repository
+        does not change, we decided to simulate each install in its pinned base
+        on a schedule, to achieve a failure that names the pin before the
+        monthly rebuild or a release, accepting a registry login and a few
+        minutes in the weekly run.
+      overview:
+        problem: >-
+          On 2027-01-02 both Debian-family images failed to build on main. The
+          DHI repository had a newer libcurl than the curl pin accepts, and
+          Ubuntu no longer served the pinned curl. Nothing reported it until a
+          manual image run.
+        goal: >-
+          A weekly check runs apt-get install -s for every pinned install of
+          docker/ci-cpp and docker/ci-cpp-opencv, apt-pins.txt included, and
+          fails naming the package.
+      acceptance_criteria:
+      - The check fails on a pin that does not install, shown by a fail case
+      - It installs nothing and does not move a pin or a base digest
+      - The apt-get download packages are checked apart from the install set
+      guardrail_refs:
+      - CI-035
+      - SC-DEP-006
+      tasks:
+      - id: CPPD-APTPIN-001-T1
+        status: open
+        title: Add the pin check and run it in the weekly security workflow
+        instructions:
+          files:
+          - scripts/
+          - .github/workflows/cppdevops-security.yml
+        verification:
+        - The check passes on the committed pins and fails on an altered one
+        - sh scripts/check-ci-local.sh passes
