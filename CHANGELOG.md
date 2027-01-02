@@ -5,6 +5,35 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- The image publish and the Hub Overview push leave Docker Hub out, with a notice, when its secrets are not set or the variable `DOCKERHUB_PUBLISH` is `false`. With the secrets set, Docker Hub is published as before (REL-PUB-002).
+- The self CI and the weekly security run send their scan reports to DefectDojo through commondevops `common-scan-upload.yml` while the repository variable `DEFECTDOJO_URL` is set; `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` pass a Cloudflare Access service token (CI-071, CPPD-PIN-004).
+- The self CI checks `.github/dependabot.yml` for ignore review dates, cooldowns and git registries, and reads the private scaffold in the doc lint and the vendored copies check (SC-DEP-006).
+- `cpp-tests.yml` runs Google Benchmark executables and compares each median with a committed record, failing past `benchmark_median_tolerance_percent` in either direction (CPP-PERF-004, CPPD-TOOLS-001-T8). It is off until a caller sets `benchmark_record` and `benchmark_executables`, and it uploads the record of each run as an artifact. `scripts/bench-compare.py` reads the tolerance from the caller's profile, or uses the vendored value of the guardrails pin (CI-022). The `benchmark` fixture pair checks a run against a record made in the same container; its benchmark reports a modeled time (manual time), so its results do not depend on the machine.
+
+### Changed
+
+- Pins containerdevops 6.28.0 (`46242787982d0d0ada255945672c7884c1480dfc`) in the image pipeline, the Hub Overview push, `cpp-devcontainer.yml` and the registry sweep. A failed cosign signature, attestation, provenance or platform check now fails the image publish, and the image and devcontainer lint jobs run with ci-lint 6.36.0, whose newer linters can report new findings (CPPD-PIN-004-T2).
+- Pins commondevops v6.36.1. `cpp-infra.yml` and `cpp-security.yml` run in the ci-lint and ci-supply-chain 6.36.0 images, whose newer linters and scanners can report new findings (CPPD-PIN-004).
+- `cpp-codeql.yml` runs codeql-action 4.39.7, which fixes GHSA-r4rr-x8p7-qv2x. The pre-commit template moves semgrep to 1.190.0.
+- `check-coverage.sh` checks the thresholds for each module and for the library, fails when a folder with `.cpp` files under `src` reports no line, and fails when the image has no gcov driver. It no longer installs `llvm-18`, so a caller that still passes the `ci-cpp-opencv` 6.3.0 image must move to a current image (CPPD-AUDIT22-001-T2).
+- `cpp-tests.yml` `run_ubuntu_compile` defaults to `false`, and the job warns when a caller sets it (CPPD-DES-01). A ruleset that requires the `ubuntu-compile` check sees it skipped.
+- Every workflow starts with `permissions: {}` (CPPD-BUG-06). `cpp-devcontainer.yml` marks its unused `scripts_ref` input deprecated.
+- The `scripts_ref` guards read the repository of the workflow from the job context instead of a fixed name (CPPD-NJORD-001).
+- The self CI runs the threshold drift check with commondevops `common-threshold-drift.yml`, the job that `cpp-threshold-drift.yml` calls.
+- Dependabot also updates the Python locks of both images and the devcontainer template image, and each ignore carries a review date.
+
+### Fixed
+
+- Doc coverage (`cpp-docs.yml`) reads the headers under each `modules/*/include/` as well as `include/`, and lists every undocumented entity. A modular library whose module headers were not linked from `include/` now has them counted, so its coverage can drop; one with no `include/` no longer fails with `no public headers` (CPPD-BUG-02).
+- Coverage under a path with `+` or another regex character no longer passes with zero lines (CPPD-BUG-03).
+- Both Debian-family images build again. ci-cpp Debian pins curl 8.14.1-2+deb13u7+dhi8 and ci-cpp-opencv pins curl 8.5.0-2ubuntu10.18, both security updates (SC-DEP-006). The old DHI pin conflicted with the newer libcurl, and Ubuntu no longer serves the old version. The bases do not change; a release publishes the rebuilt images because `docker/ci-cpp/` and `docker/ci-cpp-opencv/` changed.
+- `abi_check` initialises the submodules of the baseline, uploads the report only when abidiff ran, and says that added symbols pass (CPPD-BUG-04).
+- `read-thresholds.sh` drops comments and quotes and fails on an empty or non-numeric value. `check-threshold-drift.sh` runs under `sh` and compares list items (CPPD-BUG-05).
+- The vendored thresholds have `benchmark_median_tolerance_percent` from guardrails 1.25.3.
+- The vcpkg git config that holds the token is removed at the end of each job that writes it (CPPD-SEC-01).
+
 ## [6.19.0] - 2026-12-23
 
 Workflow release: no image is republished.

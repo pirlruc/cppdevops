@@ -1634,7 +1634,7 @@ milestones:
             - DOCKER-SEC-001
 
     - id: CPPD-TOOLS-001
-      status: open
+      status: done
       title: Add the C++ analysis inputs the pack now names
       decision: >-
         In the context of a C++ caller, facing checks the language pack
@@ -1745,19 +1745,24 @@ milestones:
             - CPP-API-011
             - CI-035
         - id: CPPD-TOOLS-001-T8
-          status: open
-          title: Add the benchmark job once the profile has the delta key
+          status: done
+          title: Compare benchmark medians with a record in cpp-tests
           instructions:
             files:
               - .github/workflows/cpp-tests.yml
               - fixtures/benchmark/
               - scripts/bench-compare.py
+              - scripts/check-fixtures.sh
+              - scripts/check-script-cases.py
+              - docs/workflows.md
           verification:
-            - A benchmark that moves past the profile delta fails
-            - Blocked until the guardrails C++ profile has benchmark_max_delta_pct
+            - The benchmark pair of fixtures/ gives its known results in the ci-cpp image, with the record taken in the same container
+            - A median that moves past benchmark_median_tolerance_percent fails, slower or faster (python3 scripts/check-script-cases.py)
+            - Without a caller profile the tolerance is the vendored value of the guardrails pin, and the log says so (CI-022)
           guardrail_refs:
             - CPP-PERF-004
             - CI-022
+            - CI-035
         - id: CPPD-TOOLS-001-T9
           status: done
           title: Run cppcheck and clang-tidy on the same translation units
@@ -2323,3 +2328,312 @@ milestones:
               - .github/workflows/cpp-codeql.yml
           verification:
             - The retention check of ops-repo-ci passes
+    - id: CPPD-AUDIT22-001
+      status: open
+      title: Fix the verified findings of the 2026-12-27 audit
+      decision: >-
+        In the context of reusable C++ workflows and their scripts, facing gates
+        that passed without measuring and defaults wider than their use, we
+        decided to fix each verified finding with a case that failed first, to
+        achieve gates that fail closed, accepting that coverage now fails a
+        module or a library that passed before.
+      overview:
+        problem: >-
+          Coverage passed on a filter miss and counted only the library total,
+          thresholds kept comments and quotes, the drift script did not run
+          under sh, ten workflows granted a default read scope, and the vcpkg
+          token file stayed on the runner.
+        goal: Each finding has a fix and a case in the repository.
+      acceptance_criteria:
+      - python3 scripts/check-script-cases.py passes
+      - The coverage pair of fixtures/ gives its known results in the ci-cpp image
+      - The doc-coverage pair of fixtures/ gives its known results in the ci-cpp image
+      - sh scripts/check-ci-local.sh passes
+      guardrail_refs:
+      - CI-035
+      - CI-025
+      - CPP-TEST-003
+      - CPP-DOC-001
+      - SC-DEP-004
+      tasks:
+      - id: CPPD-AUDIT22-001-T1
+        status: done
+        title: "CPPD-BUG-01: Check both submodule gitlinks"
+        instructions:
+          files:
+          - scripts/check-submodule-pins.sh
+          - .github/submodule-pins.txt
+        verification:
+        - "A moved .github/scaffold or docs/guardrails gitlink fails the script"
+        guardrail_refs:
+        - SC-DEP-004
+      - id: CPPD-AUDIT22-001-T2
+        status: done
+        title: "CPPD-BUG-03: Coverage per module with relative filters"
+        instructions:
+          files:
+          - scripts/check-coverage.sh
+          - scripts/check-fixtures.sh
+          - fixtures/coverage/
+        verification:
+        - "The coverage/fail fixture fails on modules/b under a path with +"
+        - "python3 scripts/check-script-cases.py passes"
+        guardrail_refs:
+        - CPP-TEST-003
+        - CI-035
+      - id: CPPD-AUDIT22-001-T3
+        status: done
+        title: "CPPD-BUG-04: ABI report upload, baseline submodules and wording"
+        instructions:
+          files:
+          - .github/workflows/cpp-quality.yml
+          - scripts/run-abidiff.sh
+          - docs/workflows.md
+        verification:
+        - "python3 scripts/check-script-cases.py passes"
+        guardrail_refs:
+        - CPP-API-011
+        - CI-035
+      - id: CPPD-AUDIT22-001-T4
+        status: done
+        title: "CPPD-BUG-05: Read thresholds as numbers and run drift with the shared job"
+        instructions:
+          files:
+          - scripts/read-thresholds.sh
+          - scripts/check-threshold-drift.sh
+          - scripts/cpp.profile.thresholds.yml
+          - .github/workflows/cppdevops-ci.yml
+        verification:
+        - "python3 scripts/check-script-cases.py passes"
+        - "sh scripts/check-threshold-drift.sh passes"
+        guardrail_refs:
+        - CI-022
+        - CI-035
+      - id: CPPD-AUDIT22-001-T5
+        status: done
+        title: "CPPD-BUG-06: Default-deny permissions and the unused scripts_ref"
+        instructions:
+          files:
+          - .github/workflows/
+        verification:
+        - "python3 scripts/check-script-cases.py passes"
+        guardrail_refs:
+        - CI-025
+      - id: CPPD-AUDIT22-001-T6
+        status: done
+        title: "CPPD-SEC-01: Remove the vcpkg git config that holds the token"
+        instructions:
+          files:
+          - .github/workflows/cpp-codeql.yml
+          - .github/workflows/cpp-dynamic.yml
+          - .github/workflows/cpp-fuzz.yml
+          - .github/workflows/cpp-quality.yml
+          - .github/workflows/cpp-tests.yml
+        verification:
+        - "python3 scripts/check-script-cases.py passes"
+        guardrail_refs:
+        - CI-035
+      - id: CPPD-AUDIT22-001-T7
+        status: done
+        title: "CPPD-DES-01: Turn the retired ubuntu-compile job off by default"
+        instructions:
+          files:
+          - .github/workflows/cpp-tests.yml
+          - docs/workflows.md
+        verification:
+        - "python3 scripts/check-script-cases.py passes"
+        guardrail_refs:
+        - CI-035
+      - id: CPPD-AUDIT22-001-T8
+        status: done
+        title: "CPPD-IMP-01: Correct the stale pin note and the methodology citation"
+        instructions:
+          files:
+          - docs/ai-agent-handoff.md
+          - docs/guardrail-deviations.yml
+        verification:
+        - "No 0be6d42 pin note and no methodologies 1.11.1 citation remain in the two files"
+        guardrail_refs:
+        - CI-018
+      - id: CPPD-AUDIT22-001-T9
+        status: done
+        title: "Dependabot policy: review dates and the missing entries"
+        instructions:
+          files:
+          - .github/dependabot.yml
+        verification:
+        - "check-dependabot-from.py and dependabot_registries.py exit 0"
+        guardrail_refs:
+        - SC-DEP-001
+        - SC-DEP-003
+        - SC-DEP-005
+      - id: CPPD-AUDIT22-001-T10
+        status: done
+        title: "CPPD-BUG-02: Doc coverage reads the module headers"
+        instructions:
+          files:
+          - scripts/check-doc-coverage.py
+          - scripts/doc_coverage_headers.py
+          - scripts/check-fixtures.sh
+          - fixtures/doc-coverage/
+        verification:
+        - "Before the fix the doc-coverage pass case measured 3/4, because the module headers were not read"
+        - "The doc-coverage pass case measures 6/6 and the fail case reports only fx::Gadget"
+        - "python3 scripts/check-script-cases.py passes"
+        guardrail_refs:
+        - CPP-DOC-001
+        - CI-035
+    - id: CPPD-NJORD-001
+      status: open
+      title: Prepare the move to NjordLabs
+      decision: >-
+        In the context of a repository that moves to another owner, facing
+        guards that name the present owner, we decided to read the repository
+        of a reusable from the job context and to take the runner label as an
+        input, to achieve guards and jobs that work after the move, accepting
+        that the uses lines and checkouts still name the owner until the move.
+      overview:
+        problem: The scripts_ref guards compared the caller with a fixed owner.
+        goal: No guard names an owner, every Linux reusable takes runs_on, and the licence is in place.
+      acceptance_criteria:
+      - No workflow compares the repository with a literal owner
+      - Every reusable Linux job takes runs_on
+      - The licence is the one of the new owner
+      guardrail_refs:
+      - CI-034
+      tasks:
+      - id: CPPD-NJORD-001-T1
+        status: done
+        title: "Apply the licence of the new owner"
+        instructions:
+          files:
+          - LICENSE
+        verification:
+        - "LICENSE holds the text that the coordinator applies"
+        guardrail_refs:
+        - CI-034
+      - id: CPPD-NJORD-001-T2
+        status: done
+        title: "Take the runner label as an input on every Linux reusable"
+        instructions:
+          files:
+          - .github/workflows/
+        verification:
+        - "python3 scripts/check-script-cases.py passes"
+        guardrail_refs:
+        - CI-034
+      - id: CPPD-NJORD-001-T3
+        status: done
+        title: "Name no owner in the scripts_ref guards"
+        instructions:
+          files:
+          - .github/workflows/
+          - scripts/check-scripts-ref-steps.py
+        verification:
+        - "python3 scripts/check-scripts-ref-steps.py passes"
+        - "python3 scripts/check-script-cases.py passes"
+        guardrail_refs:
+        - CI-034
+      - id: CPPD-NJORD-001-T4
+        status: open
+        title: Rewrite the owner on the move branch and merge it after the transfer
+        description: >-
+          The local branch feature-njordlabs-move changes pirlruc/<ops repo>,
+          pirlruc/forseti-report-action and ghcr.io/pirlruc to the NjordLabs
+          names and keeps pirlruc/guardrails, github-scaffold and methodologies.
+          It is pushed only after the owner transfers the repositories, and its
+          pins take the SHAs that commondevops and containerdevops have then.
+        instructions:
+          files:
+            - .github/workflows/
+            - README.md
+        verification:
+          - A case-insensitive search for pirlruc finds only the three documentation repositories
+          - The local CI passes on the branch
+        guardrail_refs:
+          - CI-018
+    - id: CPPD-PIN-004
+      status: done
+      title: Pin commondevops v6.36.1 and upload the scan reports
+      decision: >-
+        In the context of the workflows that call commondevops, facing a
+        suppression checker newer than the workflow pin and a findings server
+        that no scan reached, we decided to pin v6.36.1 and to call
+        common-scan-upload while DEFECTDOJO_URL is set, to achieve one version
+        of the checks and one list of findings, accepting that the image builds
+        are not uploaded and reach the server through the weekly rescans.
+      overview:
+        problem: The workflow-policy job failed on the older pin, and no scan report left GitHub.
+        goal: Every commondevops pin is v6.36.1 and the CI and security runs on main upload their reports.
+      acceptance_criteria:
+      - Every commondevops pin and scripts_ref names v6.36.1
+      - The vendored suppression checker equals the one of the pin
+      - The upload runs only on main and only while DEFECTDOJO_URL is set
+      guardrail_refs:
+      - CI-034
+      - CI-071
+      tasks:
+      - id: CPPD-PIN-004-T1
+        status: done
+        title: "Move the pins and call the upload"
+        instructions:
+          files:
+          - .github/workflows/
+          - scripts/
+        verification:
+        - "sh scripts/check-ci-local.sh passes apart from the tsan fixture pair on the local engine"
+        guardrail_refs:
+        - CI-034
+        - CI-071
+      - id: CPPD-PIN-004-T2
+        status: done
+        title: "Move the containerdevops pin to 6.28.0 and guard Docker Hub"
+        instructions:
+          files:
+          - .github/workflows/ci-cpp-image.yml
+          - .github/workflows/hub-description.yml
+          - .github/workflows/cpp-devcontainer.yml
+          - .github/workflows/cppdevops-security.yml
+        verification:
+        - python3 scripts/check-script-cases.py DockerHubGuard
+        guardrail_refs:
+        - CI-034
+        - REL-PUB-002
+    - id: CPPD-APTPIN-001
+      status: open
+      title: Find an apt pin that no longer installs before a build needs it
+      decision: >-
+        In the context of images that pin apt packages by exact version, facing
+        archives that drop or supersede a pinned version while the repository
+        does not change, we decided to simulate each install in its pinned base
+        on a schedule, to achieve a failure that names the pin before the
+        monthly rebuild or a release, accepting a registry login and a few
+        minutes in the weekly run.
+      overview:
+        problem: >-
+          On 2027-01-02 both Debian-family images failed to build on main. The
+          DHI repository had a newer libcurl than the curl pin accepts, and
+          Ubuntu no longer served the pinned curl. Nothing reported it until a
+          manual image run.
+        goal: >-
+          A weekly check runs apt-get install -s for every pinned install of
+          docker/ci-cpp and docker/ci-cpp-opencv, apt-pins.txt included, and
+          fails naming the package.
+      acceptance_criteria:
+      - The check fails on a pin that does not install, shown by a fail case
+      - It installs nothing and does not move a pin or a base digest
+      - The apt-get download packages are checked apart from the install set
+      guardrail_refs:
+      - CI-035
+      - SC-DEP-006
+      tasks:
+      - id: CPPD-APTPIN-001-T1
+        status: open
+        title: Add the pin check and run it in the weekly security workflow
+        instructions:
+          files:
+          - scripts/
+          - .github/workflows/cppdevops-security.yml
+        verification:
+        - The check passes on the committed pins and fails on an altered one
+        - sh scripts/check-ci-local.sh passes

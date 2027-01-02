@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Public API doc coverage from the Clang AST (CPP-DOC-001).
 # Doxygen stays the HTML renderer in cpp-docs.yml. This script does not run it.
+# The headers are those under include/ and each modules/*/include/, the
+# folders of lint-units.sh (CPPD-BUG-02). Undocumented entities are listed.
 set -euo pipefail
 
 LIB="${1:?library path}"

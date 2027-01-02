@@ -1,5 +1,7 @@
 # cppdevops
 
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
 Reusable GitHub Actions CI and toolchain image for pirlruc C++ libraries.
 
 Workflows are `workflow_call`. The toolchain image is `ci-cpp`. Library
@@ -10,7 +12,7 @@ bootstrap templates live in this repository.
 | Workflow | Purpose |
 |----------|---------|
 | `cpp-quality.yml` | clang-format, clang-tidy, cppcheck, cpplint, lizard, Metrix++ |
-| `cpp-tests.yml` | CMake build + CTest + coverage gate |
+| `cpp-tests.yml` | CMake build + CTest + coverage gate; optional benchmark medians against a record |
 | `cpp-docs.yml` | Doxygen HTML and Clang AST doc coverage |
 | `cpp-security.yml` | Forwards to commondevops secrets-sast + supply-chain (CodeQL in `cpp-codeql.yml`) |
 | `cpp-codeql.yml` | CodeQL SAST (in addition to semgrep) |
@@ -123,3 +125,7 @@ Deviations: [`docs/guardrail-deviations.yml`](docs/guardrail-deviations.yml) onl
 
 Changes to reusable workflow bodies affect all libraries — submit as a separate
 reviewable changeset.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

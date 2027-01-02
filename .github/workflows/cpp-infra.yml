@@ -58,10 +58,8 @@ on:
         type: string
         default: '"ubuntu-24.04"'
 
-# CI-025: workflow permissions are the union of the job permissions.
-permissions:
-  contents: read
-  packages: read
+# CI-025: default deny; each job grants what it needs.
+permissions: {}
 
 # github.workflow is the caller name here. Keep this group off the fuzz and security groups.
 # One group per caller workflow, ref, working_directory, and suffix (CI-058).
@@ -77,7 +75,7 @@ jobs:
     permissions:
       contents: read
       packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-infra-lint.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    uses: pirlruc/commondevops/.github/workflows/common-infra-lint.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
       runs_on: ${{ inputs.runs_on }}
       blocking: ${{ inputs.blocking }}
@@ -85,8 +83,8 @@ jobs:
       shell_scripts: ${{ inputs.shell_scripts || '' }}
       dockerfiles: ${{ inputs.dockerfiles || '' }}
       # Must match uses: @pin (CI-018).
-      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
-      container_image: ghcr.io/pirlruc/ci-lint@sha256:2794301842c92ac6c63b75bdae7ca4f833f4cc4d20ca28b23664bf0414af38b3
+      scripts_ref: 2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
+      container_image: ghcr.io/pirlruc/ci-lint@sha256:d6d41226bf672c4aedc7409378375d4e48d2de0f7d67daccd8a94b295753e7f4
       container_username: ${{ inputs.container_username }}
     secrets:
       checkout_token: ${{ secrets.checkout_token }}

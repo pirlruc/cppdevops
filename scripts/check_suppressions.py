@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Vendored from pirlruc/commondevops@v6.33.0 (f7932e71ccde0323e83423dc58a2633d8d1a6341).
+# Vendored from pirlruc/commondevops@v6.36.1 (2773fc57e3d6676584008f00a633f1a1950cedda).
 """Fail a diff that adds a suppression or lowers a numeric gate.
 
 A suppression marker on an added line is allowed only when that line cites
@@ -90,7 +90,7 @@ def evaluate(
     today: dt.date | None = None,
     exempt: set[str] | None = None,
 ) -> tuple[list[str], list[str]]:
-    """Return ``(problems, advisories)`` for ``base...HEAD``."""
+    """Return ``(problems, advisories)`` for the change since ``base``."""
     diff = git_diff(base, root)
     added, removed = added_and_removed(diff)
     deviations_text = _read(root, "docs/guardrail-deviations.yml")

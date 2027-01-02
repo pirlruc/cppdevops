@@ -53,8 +53,8 @@ when it names any.
 | `abi_library` | `""` | Library file name under `lib/`, for example `libfoo.so`. Empty requires exactly one `lib/lib*.so` |
 
 `abi_check` needs a library with a previous release tag, so a first release has
-no baseline: leave it off until that tag exists. Any ABI change fails the
-check, and the report lists both SONAMEs. A deliberate break is released with
+no baseline: leave it off until that tag exists. A changed or removed symbol or
+type fails the check, added symbols pass, and the report lists both SONAMEs. A deliberate break is released with
 `abi_check` off, or with `abi_baseline_ref` pointing at the new baseline. Set
 `blocking: true` with it, because the check is advisory otherwise.
 
@@ -69,15 +69,87 @@ jobs set `packages: read` and `container.credentials`.
 
 ## `cpp-tests.yml`
 
-CMake configure/build, CTest, coverage gate (`scripts/check-coverage.sh`).
+CMake configure/build, CTest, coverage gate (`scripts/check-coverage.sh`). The
+gate applies the thresholds to each `modules/*` folder and to the whole library
+(CPP-TEST-003). With `benchmark_record` set, the job also compares Google
+Benchmark medians with a record (CPP-PERF-004).
 
 | Input | Default |
 |-------|---------|
 | `library_path` | required |
 | `cmake_preset` | `ci-linux` |
 | `blocking` | `false` |
-| `run_ubuntu_compile` | `true`. The input stays so old callers validate. The job is a no-op and does not compile; `ci-cpp-ubuntu` stopped at 6.3.0 |
+| `run_ubuntu_compile` | `false`. Deprecated: the input stays so old callers validate. The job only warns and does not compile; `ci-cpp-ubuntu` stopped at 6.3.0 |
 | `property_test_label` | `""`. When set, the job fails before ctest runs unless at least one test carries this CTest label and each such test sets `RC_PARAMS` with an integer `seed=` (CPP-TEST-008, CPP-TEST-009) |
+| `benchmark_record` | `""`. The Google Benchmark record, relative to `library_path`. When set, the job runs the benchmarks and compares them with it (CPP-PERF-004, below) |
+| `benchmark_executables` | `""`. One executable per line, relative to `build-bench`. Required with `benchmark_record`; an empty list fails (CI-035) |
+| `benchmark_option` | `""`. CMake option set `ON` for the benchmark build, beside `PIRLRUC_WITH_BENCHMARKS=ON` |
+| `benchmark_repetitions` | `10`. Runs of each benchmark; the median is compared. Fewer than 3 fails |
+| `benchmark_metric` | `real_time`, or `cpu_time` |
+| `benchmark_tolerance_percent` | `""`. Only for a recorded deviation. Empty reads `benchmark_median_tolerance_percent` from the caller's profile (CI-022) |
+
+### Benchmarks (CPP-PERF-004)
+
+With `benchmark_record` set, the `tests` job configures a Release build in
+`build-bench` with `PIRLRUC_WITH_TESTS=OFF`, separate from the coverage build,
+and runs `scripts/bench-compare.py`. The script runs each executable with
+`--benchmark_repetitions`, reads the median of each benchmark from its JSON
+output, and fails when a median moves from the record by more than the
+tolerance, slower or faster. A benchmark with no record fails, and so does a
+recorded benchmark that did not run. The build and the comparison are steps of
+the `tests` job and its gate collects them, so `blocking: false` makes them
+advisory like the rest of the job. They are not a job of their own, because a
+new job with an image input would need its own zizmor exception.
+
+The tolerance is `benchmark_median_tolerance_percent`: from
+`benchmark_tolerance_percent` when a caller has a recorded deviation, else from
+`docs/guardrails/cpp/profile.thresholds.yml` in `library_path` or the caller
+root, else the value that this repository vendors in
+`scripts/cpp.profile.thresholds.yml`, which the threshold drift check holds
+equal to the guardrails pin. The log names the source (CI-022).
+
+**The record.** It is a Google Benchmark JSON document with one `median`
+entry per benchmark, committed in the library at `benchmark_record`. It comes
+from the job itself: every run uploads the medians it measured as the
+`benchmark-record-<library_path>-<concurrency_suffix>` artifact, kept for one
+day, also when the comparison fails. To adopt the check, point
+`benchmark_record` at a file that does not exist yet, let the run fail, and
+commit the file from its artifact. A change that moves a benchmark on purpose
+commits the record of its own run in the same change.
+
+**Runner noise.** GitHub-hosted runners are shared virtual machines, and the
+CPU model can differ from one run to the next. The check limits the noise in
+four ways:
+
+1. It compares the median of the repeated runs (10 by default), not the mean, so a
+   few preempted runs do not move it.
+2. The record is taken on the runner class of the check (CPP-PERF-004). A record
+   is only valid for the `runs_on` that produced it, and the script fails when
+   the record's `num_cpus` differs from the run's. A self-hosted runner with a
+   fixed CPU, passed through `runs_on`, gives the stablest record.
+3. The benchmark build is Release and has no coverage instrumentation.
+4. `benchmark_metric: cpu_time` excludes time spent waiting for the CPU, for
+   single-threaded code. `real_time` stays the default because it also counts
+   the work of the threads that the benchmark starts.
+
+A benchmark whose run-to-run spread on its runner class exceeds the tolerance
+is not ready for this gate. Stabilise it with a fixed input and fewer
+allocations in the timed loop, or run it on a fixed runner. A wider tolerance
+is a deviation with an Epic, not an input default.
+
+**The fixture pair.** `fixtures/benchmark/` tests the steps and the script,
+not a runner, so it must give the same result on every machine (CI-067). Its
+benchmark runs a real box blur in a Google Benchmark executable built through
+the same Release step, but reports a modeled time of 2^-15 s per blur pass
+with `UseManualTime()` and `SetIterationTime()`, so the `real_time` median is
+exact: `pass` matches its record at +0.0% and `fail`, with four passes, moves
++300.0% against the 10% tolerance. `check-fixtures.sh` fails the case when the
+record is not that modeled time. The record is not committed: each case takes
+it from a run of `pass` in its own container, so its `num_cpus` is that
+runner's (18 on the local engine, 4 on `ubuntu-24.04`) and the `num_cpus`
+check runs and passes on both. A committed record would have to carry one
+machine's `num_cpus`, or drop it and skip the check. Manual time is for this
+fixture only: a caller's benchmark measures the clock.
 
 ---
 
@@ -85,6 +157,14 @@ CMake configure/build, CTest, coverage gate (`scripts/check-coverage.sh`).
 
 Doxygen HTML, plus Clang AST coverage via `scripts/check-doc-coverage.sh` (reads `doc_coverage`
 from vendored thresholds; does not mutate the tracked Doxyfile).
+
+The coverage reads the public headers under `include/` and under each
+`modules/*/include/`, the folders of `lint-units.sh` (CPPD-BUG-02). A header
+that `include/` links to is read once. Each entity counts once, and it is
+documented when any of its declarations is, so an uncommented forward
+declaration or a reopened namespace does not hide the documented definition.
+The log lists each undocumented entity with the header and line of its
+definition.
 
 | Input | Default |
 |-------|---------|
@@ -225,8 +305,17 @@ Private repo: `sign` is false (SC-SIGN-001 / SC-PROV-001 deviations).
 ## `cppdevops-ci.yml` (self)
 
 `push` / `pull_request` on `main` plus `workflow_dispatch`. Calls commondevops
-`common-infra-lint` and runs `scripts/check-threshold-drift.sh`. Secret-backed
+`ops-repo-ci` and `common-threshold-drift.yml`, which runs
+`scripts/check-threshold-drift.sh`. Secret-backed
 jobs skip Dependabot (CI-024). The token-free `pins` job still runs.
+`GUARDRAILS_READ_TOKEN` is also the `scaffold_token`, so it needs contents read
+on github-scaffold.
+
+On a push or manual run, `upload-scans` sends the gitleaks, semgrep and zizmor
+reports to DefectDojo with commondevops `common-scan-upload.yml` (CI-071). It
+runs only while the repository variable `DEFECTDOJO_URL` is set, and uploads
+only from `main`. Behind Cloudflare Access it needs the secrets
+`CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`.
 
 ## `cppdevops-security.yml` (scheduled)
 
@@ -234,6 +323,9 @@ Weekly Wednesday 06:17 UTC (staggered vs commondevops Mon / containerdevops Tue)
 plus `workflow_dispatch`. Secrets/SAST + supply-chain via commondevops; published
 `ci-cpp` rescan via containerdevops at the same digest as reusable workflow
 `container:` pins (`ghcr.io/pirlruc/ci-cpp@sha256:d4648826…`, not `:latest`).
+`upload-scans` sends the secrets, SAST, supply-chain and rescan reports to
+DefectDojo under the same conditions as in the CI. The image builds of
+`ci-cpp-image.yml` upload nothing; the rescans cover the published images.
 
 ---
 

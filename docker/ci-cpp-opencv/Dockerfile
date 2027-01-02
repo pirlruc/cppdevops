@@ -38,7 +38,7 @@ RUN apt-get update \
       ca-certificates=20261130ubuntu0.24.04.1 \
       clang=1:18.0-59~exp2 \
       cmake=3.28.3-1build7 \
-      curl=8.5.0-2ubuntu10.17 \
+      curl=8.5.0-2ubuntu10.18 \
       git=1:2.43.0-1ubuntu7.5 \
       gzip=1.12-1ubuntu3.2 \
       libc++-dev=1:18.0-59~exp2 \
@@ -103,7 +103,7 @@ LABEL org.opencontainers.image.title="ci-cpp-opencv" \
       org.opencontainers.image.description="Compile image: Clang 18, libc++, CMake, Ninja, vcpkg, OpenCV 4.14.0, Eigen 3.4, gcovr, clang-tidy, cppcheck, valgrind. Ubuntu 24.04. Non-root 1000:1000, linux/amd64." \
       org.opencontainers.image.source="https://github.com/pirlruc/cppdevops" \
       org.opencontainers.image.vendor="pirlruc" \
-      org.opencontainers.image.licenses="MIT"
+      org.opencontainers.image.licenses="Apache-2.0"
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PATH="/opt/venv/bin:/opt/vcpkg:/usr/local/bin:${PATH}" \

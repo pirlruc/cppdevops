@@ -22,7 +22,7 @@ LABEL org.opencontainers.image.title="ci-cpp" \
       org.opencontainers.image.description="C++ analysis toolchain: Clang 18, libclang, libc++, CMake, Ninja, vcpkg, cppcheck, clang-tidy, Doxygen, gcovr, lizard, Metrix++, valgrind, abidiff. Debian 13. Non-root 1000:1000, linux/amd64." \
       org.opencontainers.image.source="https://github.com/pirlruc/cppdevops" \
       org.opencontainers.image.vendor="pirlruc" \
-      org.opencontainers.image.licenses="MIT"
+      org.opencontainers.image.licenses="Apache-2.0"
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PATH="/opt/venv/bin:/opt/vcpkg:/usr/local/bin:${PATH}" \
@@ -66,7 +66,7 @@ RUN apt-get update \
       doxygen=1.9.8+ds-2.1 \
       git=1:2.47.3-0+deb13u1+dhi4 \
       ca-certificates=20250419+deb13u1+dhi0 \
-      curl=8.14.1-2+deb13u7+dhi5 \
+      curl=8.14.1-2+deb13u7+dhi8 \
       gzip=1.13-1+deb13u1+dhi2 \
       zip=3.0-15+deb13u1+dhi1 \
       unzip=6.0-29+deb13u1+dhi1 \
